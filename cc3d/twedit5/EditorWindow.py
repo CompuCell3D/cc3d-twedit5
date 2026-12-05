@@ -307,7 +307,7 @@ class CustomTabWidget(QTabWidget):
 
         # self.connect(fdToClipAct, SIGNAL("triggered()"), self.editorWindow.fileDirToClipboard)
 
-        menu.exec(event.globalPosition().toPoint())
+        menu.exec(event.globalPos())
 
 
 class EditorWindow(QMainWindow):

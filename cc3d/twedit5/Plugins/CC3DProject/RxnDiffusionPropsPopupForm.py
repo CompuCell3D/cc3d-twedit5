@@ -1,5 +1,5 @@
 import sys
-from PyQt5.QtWidgets import (
+from PyQt6.QtWidgets import (
     QDialog, QBoxLayout, QGroupBox, QLineEdit, QCheckBox, QDialogButtonBox, QLabel
 )
 

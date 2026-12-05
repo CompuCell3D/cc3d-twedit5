@@ -59,16 +59,16 @@ from pathlib import Path
 from cc3d.twedit5.twedit.utils.utils import render_j2_template
 
 # Start-Of-Header
-#
-# name = "CC3D Project Plugin"
-# author = "Maciej Swat"
-# autoactivate = True
-# deactivateable = False
-# version = "0.9.0"
-# className = "CC3DProject"
-# packageName = "__core__"
-# shortDescription = "Plugin to manage CC3D Projects"
-# longDescription = """This plugin provides functionality that allows users to manage *.cc3d projects"""
+
+name = "CC3D Project Plugin"
+author = "Maciej Swat"
+autoactivate = True
+deactivateable = False
+version = "0.9.0"
+className = "CC3DProject"
+packageName = "__core__"
+shortDescription = "Plugin to manage CC3D Projects"
+longDescription = """This plugin provides functionality that allows users to manage *.cc3d projects"""
 # End-Of-Header
 
 error = ''
@@ -489,7 +489,7 @@ class CC3DProjectTreeWidget(QTreeWidget):
 
         # print "GOT TOP LEVEL ITEM"
 
-        menu.exec_(event.globalPos())
+        menu.exec(event.globalPos())
 
     def addGenerateSteppableMenu(self, _menu, _projItem):
 
@@ -1834,7 +1834,7 @@ class CC3DProject(QObject, TweditPluginBase):
 
                                                    handle_xml_access_callback=self.get_xml_value_callback)
 
-            ret = xml_access_path.exec_()
+            ret = xml_access_path.exec()
 
         except LookupError as e:  # to protect against elements that are not in psXMLHandler.lineToAccessPath
 
@@ -2090,7 +2090,7 @@ class CC3DProject(QObject, TweditPluginBase):
         if already_added_param_name is not None:
             parvaldlg.set_identifier(val=already_added_param_name)
 
-        if parvaldlg.exec_():
+        if parvaldlg.exec():
 
             try:
 
@@ -2273,7 +2273,7 @@ class CC3DProject(QObject, TweditPluginBase):
 
         se.setupDialog(resource)
 
-        if se.exec_():
+        if se.exec():
             se.modifySerializerResource(resource)
 
             projItem = self.treeWidget.getProjectParent(self.treeWidget.currentItem())
@@ -2412,7 +2412,7 @@ class CC3DProject(QObject, TweditPluginBase):
 
         sgd.mainScriptLB.setText(main_python_script_path)
 
-        if generator_dialog is None and not sgd.exec_():
+        if generator_dialog is None and not sgd.exec():
             return
 
         steppeble_name = str(sgd.steppebleNameLE.text())
@@ -2594,7 +2594,7 @@ class CC3DProject(QObject, TweditPluginBase):
         generator_dialog.enable_new_file_mode("Simulation")
         generator_dialog.mainScriptLB.setText(main_script_path)
 
-        while generator_dialog.exec_() == QtWidgets.QDialog.Accepted:
+        while generator_dialog.exec() == QtWidgets.QDialog.DialogCode.Accepted:
             location = generator_dialog.generated_folder()
             if location in (".", "..") or os.path.basename(location) != location:
                 QMessageBox.warning(
@@ -2831,7 +2831,7 @@ class CC3DProject(QObject, TweditPluginBase):
         tw = self.treeWidget
         nsw = NewSimulationWizard(tw)
 
-        if nsw.exec_():
+        if nsw.exec():
             nsw.generateNewProject()
 
     def __displayProperties(self):
@@ -2865,7 +2865,7 @@ class CC3DProject(QObject, TweditPluginBase):
 
         ip.updateUi()
 
-        if ip.exec_():
+        if ip.exec():
 
             print("Changes were made")
 
@@ -3303,7 +3303,7 @@ class CC3DProject(QObject, TweditPluginBase):
         buttons.rejected.connect(dialog.reject)
         layout.addWidget(buttons)
 
-        if dialog.exec_() != QtWidgets.QDialog.Accepted:
+        if dialog.exec() != QtWidgets.QDialog.DialogCode.Accepted:
             return None
 
         return delete_checkbox.isChecked()
@@ -3349,7 +3349,7 @@ class CC3DProject(QObject, TweditPluginBase):
         cancel_button.clicked.connect(dialog.reject)
         layout.addWidget(buttons)
 
-        return dialog.exec_() == QtWidgets.QDialog.Accepted
+        return dialog.exec() == QtWidgets.QDialog.DialogCode.Accepted
 
     @staticmethod
     def __resource_selection_summary(resource_names):
@@ -3551,7 +3551,7 @@ class CC3DProject(QObject, TweditPluginBase):
         if main_script_path:
             open_button = message_box.addButton("Open Main Python Script", QMessageBox.ActionRole)
         message_box.addButton(QMessageBox.Ok)
-        message_box.exec_()
+        message_box.exec()
 
         if open_button is not None and message_box.clickedButton() == open_button:
             self.openFileInEditor(main_script_path)
@@ -3659,7 +3659,7 @@ class CC3DProject(QObject, TweditPluginBase):
     def __addResource(self):
 
         wz = NewFileWizard(self.treeWidget)
-        if wz.exec_():
+        if wz.exec():
             name = wz.nameLE.text().strip()
 
             # dont allow empty file names
@@ -3918,7 +3918,7 @@ class CC3DProject(QObject, TweditPluginBase):
         buttons.rejected.connect(dialog.reject)
         layout.addRow(buttons)
 
-        if dialog.exec_() != QtWidgets.QDialog.Accepted:
+        if dialog.exec() != QtWidgets.QDialog.DialogCode.Accepted:
             return
 
         steppable_name = str(steppable_name_edit.text()).strip()
@@ -4118,7 +4118,7 @@ class CC3DProject(QObject, TweditPluginBase):
 
         # se.setupDialog(resource)
 
-        if se.exec_():
+        if se.exec():
             pdh.cc3dSimulationData.addNewSerializerResource()  # adding empty serializer resource
 
             se.modifySerializerResource(pdh.cc3dSimulationData.serializerResource)

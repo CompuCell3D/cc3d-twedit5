@@ -1,9 +1,6 @@
 import errno
 import shutil
-from PyQt5.QtCore import *
-from PyQt5.QtGui import *
-from PyQt5.QtWidgets import *
-from PyQt5 import *
+from cc3d.twedit5.twedit.utils.global_imports import *
 import os
 import sys
 from . import ui_newsimulationwizard
@@ -1071,7 +1068,7 @@ class NewSimulationWizard(QWizard, ui_newsimulationwizard.Ui_NewSimulationWizard
         popup = RxnDiffusionPropsPopupForm(solver_name, field_name, self)
         if len(self.rxn_diffusionFE_add_data) > 1:  # Load existing user data, if exists
             popup.set_data(self.rxn_diffusionFE_add_data[field_name])
-        if popup.exec_() == QDialog.Accepted:
+        if popup.exec() == QDialog.DialogCode.Accepted:
             extra_settings: dict[str, str] = popup.get_data()
 
             #for key in extra_settings:
@@ -1377,7 +1374,7 @@ class NewSimulationWizard(QWizard, ui_newsimulationwizard.Ui_NewSimulationWizard
 
     def displayAdhesionCalcDetails(self):
         popup = AdhesionFlexCalcsPopupForm(self)
-        popup.exec_()
+        popup.exec()
 
     def x_bcTypeChanged(self, index):
         tab_idx = self.bcs_tab.currentIndex()

@@ -1,6 +1,4 @@
-from PyQt5.QtCore import Qt, pyqtSlot, QUrl
-from PyQt5.QtGui import QFont, QPalette, QColor, QPixmap
-from PyQt5.QtWidgets import QWidget, QTableWidget, QTableWidgetItem, QMessageBox
+from cc3d.twedit5.twedit.utils.global_imports import *
 
 from cc3d.twedit5.Plugins.CC3DProject.ui_contactpluginwidget import Ui_contactPluginWidget
 from cc3d.twedit5.Plugins.CC3DProject.ContactPlugin_descr import get_contact_plugin_description_html

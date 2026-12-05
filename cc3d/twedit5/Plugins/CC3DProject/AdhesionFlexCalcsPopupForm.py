@@ -1,4 +1,4 @@
-from PyQt5.QtWidgets import (
+from PyQt6.QtWidgets import (
     QDialog, QBoxLayout, QTextBrowser, QDialogButtonBox, QLabel
 )
 from cc3d.twedit5.Plugins.CC3DProject.adhesion_descr import get_adhesion_flex_description_html

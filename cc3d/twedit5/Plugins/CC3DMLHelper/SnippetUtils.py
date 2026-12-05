@@ -442,7 +442,7 @@ class SnippetUtils(object):
 
             mb.setDefaultButton(replaceButton)
 
-            mb.exec_()
+            mb.exec()
 
             if mb.clickedButton() == mb.button(QMessageBox.Cancel):
                 return MB_CANCEL, currentAlias
@@ -682,7 +682,7 @@ class SnippetUtils(object):
         dlg = ContactPluginDlg(cell_types, editor, self.__ui)
         if len(existing_contact_energies) > 0:
             success = dlg.setContactEnergyMatrixInformation(existing_contact_energies)
-        ret = dlg.exec_()
+        ret = dlg.exec()
         root_element = kwds['root_element']
 
         contact_matrix = dlg.getContactEnergyMatrixInformation()
@@ -730,7 +730,7 @@ class SnippetUtils(object):
         if len(existing_contact_energies) > 0:
             success = dlg.setContactEnergyMatrixInformation(existing_contact_energies)
         dlg.setUseInternalContactPlugin(True)
-        ret = dlg.exec_()
+        ret = dlg.exec()
         root_element = kwds['root_element']
 
         internal_contact_matrix = dlg.getContactInternalEnergyMatrixInformation()
@@ -860,7 +860,7 @@ class SnippetUtils(object):
 
         dlg = AdhesionFlexDlg(editor, self.__ui)
 
-        ret = dlg.exec_()
+        ret = dlg.exec()
 
         newSnippet = ''
 
@@ -1127,7 +1127,7 @@ class SnippetUtils(object):
 
         dlg = CellTypeDlg(editor, self.__ui)
 
-        ret = dlg.exec_()
+        ret = dlg.exec()
 
         newSnippet = ''
 

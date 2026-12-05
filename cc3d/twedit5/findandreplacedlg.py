@@ -1059,7 +1059,7 @@ class FindDisplayWidget(QsciScintilla):
 
         clearAllAct.triggered.connect(self.clearAll)
 
-        menu.exec(event.globalPosition().toPoint())
+        menu.exec(event.globalPos())
 
     def wheelEvent(self, event):
 

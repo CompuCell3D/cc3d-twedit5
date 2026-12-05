@@ -1,7 +1,5 @@
 import sys
-from PyQt5.QtCore import *
-from PyQt5.QtGui import *
-from PyQt5.QtWidgets import *
+from cc3d.twedit5.twedit.utils.global_imports import *
 from . import ui_itemproperties
 
 MAC = "qt_mac_set_native_menubar" in dir()

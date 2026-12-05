@@ -25,20 +25,16 @@ class SteppableGeneratorDialog(QDialog, ui_steppablegeneratordialog.Ui_Steppable
         # self.gotolineSignal.connect(self.editorWindow.goToLine)
 
         self.projectPath = ""
-        self.folderLE = None
 
         self.setupUi(self)
 
     def enable_new_file_mode(self, default_folder="Simulation"):
         """Add the folder field used when creating a standalone steppable file."""
-        if self.folderLE is not None:
+        if not self.folderWidget.isHidden():
             return
 
-        folder_layout = QFormLayout()
-        folder_label = QLabel("Folder")
-        self.folderLE = QLineEdit(default_folder)
-        folder_layout.addRow(folder_label, self.folderLE)
-        self.verticalLayout_2.insertLayout(1, folder_layout)
+        self.folderLE.setText(default_folder)
+        self.folderWidget.setVisible(True)
 
     def generated_file_name(self):
         name = str(self.steppebleNameLE.text()).strip()
@@ -49,7 +45,7 @@ class SteppableGeneratorDialog(QDialog, ui_steppablegeneratordialog.Ui_Steppable
         return base_name + ".py"
 
     def generated_folder(self):
-        return str(self.folderLE.text()).strip() if self.folderLE is not None else ""
+        return str(self.folderLE.text()).strip() if not self.folderWidget.isHidden() else ""
 
     @pyqtSlot()
     def on_okPB_clicked(self):
@@ -58,7 +54,7 @@ class SteppableGeneratorDialog(QDialog, ui_steppablegeneratordialog.Ui_Steppable
 
             QMessageBox.warning(self, "Empty Steppable Name", "Please specify steppable name")
 
-        elif self.folderLE is not None and not self.generated_folder():
+        elif not self.folderWidget.isHidden() and not self.generated_folder():
 
             QMessageBox.warning(self, "Empty Folder", "Please specify the steppable folder")
 

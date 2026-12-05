@@ -1,24 +1,23 @@
 # Start-Of-Header
-#
-# name = "CC3DML  Helper Plugin"
-# author = "Maciej Swat"
-# autoactivate = True
-# deactivateable = True
-# version = "0.9.0"
-# className = "CC3DMLHelper"
-# packageName = "__core__"
-# shortDescription = "Plugin which assists with CC3D Python scripting"
-# longDescription = """This plugin provides provides users with CC3D Python code snippets -
-# making Python scripting in CC3D more convenient."""
-#
+
+name = "CC3DML  Helper Plugin"
+author = "Maciej Swat"
+autoactivate = True
+deactivateable = True
+version = "0.9.0"
+className = "CC3DMLHelper"
+packageName = "__core__"
+shortDescription = "Plugin which assists with CC3D Python scripting"
+longDescription = """This plugin provides provides users with CC3D Python code snippets -
+making Python scripting in CC3D more convenient."""
+
 # End-Of-Header
 
 """
 Module used to link Twedit++5 with CompuCell3D.
 """
 from cc3d.twedit5.Plugins.TweditPluginBase import TweditPluginBase
-from PyQt5.QtCore import *
-from PyQt5.QtWidgets import *
+from cc3d.twedit5.twedit.utils.global_imports import *
 import os
 import re
 import cc3d.twedit5.Plugins.CC3DMLHelper.SnippetUtils as SnippetUtils
@@ -116,7 +115,7 @@ class CC3DMLHelper(QObject,TweditPluginBase):
 
         # self.__ui.connect(self.snippetMapper,SIGNAL("mapped(const QString&)"),  self.__insertSnippet)
 
-        self.snippetMapper.mapped[str].connect(self.__insertSnippet)
+        self.snippetMapper.mappedString.connect(self.__insertSnippet)
 
         # self.snippetDictionary=self.snippetUtils.getCodeSnippetsDict()
 
@@ -136,7 +135,7 @@ class CC3DMLHelper(QObject,TweditPluginBase):
 
         """
 
-        self.snippetMapper.mapped[str].disconnect(self.__insertSnippet)
+        self.snippetMapper.mappedString.disconnect(self.__insertSnippet)
 
         for actionName, action in self.actions.items():
             # self.__ui.disconnect(action,SIGNAL("triggered()"),self.snippetMapper,SLOT("map()"))

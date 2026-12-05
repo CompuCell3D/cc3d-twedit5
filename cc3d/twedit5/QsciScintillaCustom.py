@@ -83,7 +83,7 @@ class QsciScintillaCustom(QsciScintilla):
 
         else:
 
-            self.customContextMenu.exec(_event.globalPosition().toPoint())
+            self.customContextMenu.exec(_event.globalPos())
 
     def keyPressEvent(self, event):
         """
