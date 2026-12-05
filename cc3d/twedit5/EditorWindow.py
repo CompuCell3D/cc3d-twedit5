@@ -307,12 +307,12 @@ class CustomTabWidget(QTabWidget):
 
         # self.connect(fdToClipAct, SIGNAL("triggered()"), self.editorWindow.fileDirToClipboard)
 
-        menu.exec_(event.globalPos())
+        menu.exec(event.globalPosition().toPoint())
 
 
 class EditorWindow(QMainWindow):
 
-    def __init__(self, _startFileListener=True):
+    def __init__(self, _startFileListener=True, _loadPlugins=True):
 
         """
 
@@ -593,7 +593,7 @@ class EditorWindow(QMainWindow):
 
         self.cycleTabFilesList = CycleTabFileList(self)
 
-        self.pm = PluginManager(self)
+        self.pm = PluginManager(self, do_load_plugins=_loadPlugins)
 
         self.setDefaultStyling()
 
@@ -1358,7 +1358,7 @@ class EditorWindow(QMainWindow):
 
         dbgMsg("WHEEL EVENT")
 
-        if qApp.keyboardModifiers() == Qt.ControlModifier:
+        if QApplication.instance().keyboardModifiers() == Qt.ControlModifier:
             y_scroll_delta = event.angleDelta()
 
             if isinstance(y_scroll_delta, QPoint):
@@ -1818,7 +1818,7 @@ class EditorWindow(QMainWindow):
 
                 0)  # If width is 0 then the value returned by tabWidth() is used
 
-        self.lineBookmark = _editor.markerDefine(QsciScintilla.SC_MARK_SHORTARROW,
+        self.lineBookmark = _editor.markerDefine(QsciScintilla.MarkerSymbol.RightArrow,
 
                                                  0)  # All editors tab share same markers notice that ) denotes marker number - multiple calls to markerDefine with empty second argument cause marker assignment to have difference numbers and this causes problems
 
@@ -2961,7 +2961,7 @@ class EditorWindow(QMainWindow):
 
             progressDialog.setLabelText("Searching file number %d of %d..." % (i, numberOfFiles))
 
-            QtWidgets.qApp.processEvents()
+            QApplication.instance().processEvents()
 
             if progressDialog.wasCanceled():
                 break
@@ -3246,7 +3246,7 @@ class EditorWindow(QMainWindow):
 
             progressDialog.setLabelText("Searching file number %d of %d..." % (i, numberOfFiles))
 
-            QtWidgets.qApp.processEvents()
+            QApplication.instance().processEvents()
 
             if progressDialog.wasCanceled():
                 break
@@ -3998,7 +3998,7 @@ class EditorWindow(QMainWindow):
 
         old_theme_name = self.currentThemeName
 
-        if configuration_dlg.exec_():
+        if configuration_dlg.exec():
 
             for key in list(self.configuration.updatedConfigs.keys()):
                 dbgMsg("NEW SETTING = ", key, ":", self.configuration.updatedConfigs[key])
@@ -4486,7 +4486,7 @@ class EditorWindow(QMainWindow):
         if isinstance(action, QAction):
             dirName = str(action.data().toString())
 
-        fileNames = QtGui.QFileDialog.getOpenFileNames(self, "Open new file...", dirName, self.fileDialogFilters)
+        fileNames = QtWidgets.QFileDialog.getOpenFileNames(self, "Open new file...", dirName, self.fileDialogFilters)
 
         self.add_item_to_configuration_string_list(self.configuration, "RecentDirectories", dirName)
 
@@ -4855,7 +4855,7 @@ class EditorWindow(QMainWindow):
 
                     msgBox.setDefaultButton(QMessageBox.No)
 
-                    ret = msgBox.exec_()
+                    ret = msgBox.exec()
 
                     if ret == QMessageBox.Yes:
 
@@ -5075,7 +5075,7 @@ class EditorWindow(QMainWindow):
 
             dbgMsg("")
 
-            fileName = QtGui.QFileDialog.getSaveFileName(self, "Save File", suggestedName)
+            fileName = QtWidgets.QFileDialog.getSaveFileName(self, "Save File", suggestedName)
 
             if fileName == "":
                 return False
@@ -5098,7 +5098,7 @@ class EditorWindow(QMainWindow):
 
                     activePanel.currentWidget().setLexer(lexer[0])
 
-                    activePanel.currentWidget().setBraceMatching(lexer[3])
+                    activePanel.currentWidget().setBraceMatching(self.braceMatchMode(lexer[3]))
 
 
 
@@ -6062,7 +6062,7 @@ class EditorWindow(QMainWindow):
 
         self.keyboardShortcutDlg.initializeShortcutTables()
 
-        ret = self.keyboardShortcutDlg.exec_()
+        ret = self.keyboardShortcutDlg.exec()
 
         if ret:
             self.keyboardShortcutDlg.reassignNewShortcuts()
@@ -6393,7 +6393,7 @@ class EditorWindow(QMainWindow):
 
         printDialog = QPrintDialog(printer, self)
 
-        if printDialog.exec_() == QDialog.Accepted:
+        if printDialog.exec() == QDialog.DialogCode.Accepted:
             dbgMsg("Paper size=", printer.paperSize())
 
             printer.setDocName(self.getCurrentDocumentName())
@@ -6837,7 +6837,7 @@ class EditorWindow(QMainWindow):
 
                     textEditLocal.setLexer(lexer[0])
 
-                    activeTab.currentWidget().setBraceMatching(lexer[3])
+                    activeTab.currentWidget().setBraceMatching(self.braceMatchMode(lexer[3]))
 
                     if self.configuration.setting("FoldText"):
 
@@ -6876,7 +6876,7 @@ class EditorWindow(QMainWindow):
 
                     textEditLocal.setLexer(lexer[0])
 
-                    activeTab.currentWidget().setBraceMatching(lexer[3])
+                    activeTab.currentWidget().setBraceMatching(self.braceMatchMode(lexer[3]))
 
                     if self.configuration.setting("FoldText"):
 
@@ -6917,7 +6917,7 @@ class EditorWindow(QMainWindow):
             if lexer[0]:
                 textEditLocal.setLexer(lexer[0])
 
-                activeTab.currentWidget().setBraceMatching(lexer[3])
+                activeTab.currentWidget().setBraceMatching(self.braceMatchMode(lexer[3]))
 
         self.setEditorProperties(textEditLocal)
 
@@ -6928,7 +6928,11 @@ class EditorWindow(QMainWindow):
         # loading document modifies its content but since no new text has been typed we set modified to false
         editor.setModified(False)
 
-        editor.setWhitespaceVisibility(self.configuration.setting("DisplayWhitespace"))
+        editor.setWhitespaceVisibility(
+            QsciScintilla.WhitespaceVisibility.WsVisible
+            if self.configuration.setting("DisplayWhitespace")
+            else QsciScintilla.WhitespaceVisibility.WsInvisible
+        )
 
         editor.setIndentationGuidesForegroundColor(self.indendationGuidesColor)
 
@@ -7107,6 +7111,19 @@ class EditorWindow(QMainWindow):
         # has not been initialized yet
         if editor_tab in self.getEditorList():
             self.setCurrentFile(self.getEditorFileName(editor_tab))
+
+    @staticmethod
+    def braceMatchMode(value):
+        """Convert Twedit's legacy integer setting to the PyQt6 QScintilla enum."""
+        if isinstance(value, QsciScintilla.BraceMatch):
+            return value
+
+        # The legacy settings use 0 = none, 1 = sloppy, 2 = strict.
+        return {
+            0: QsciScintilla.BraceMatch.NoBraceMatch,
+            1: QsciScintilla.BraceMatch.SloppyBraceMatch,
+            2: QsciScintilla.BraceMatch.StrictBraceMatch,
+        }.get(value, QsciScintilla.BraceMatch.NoBraceMatch)
 
     def guessLexer(self, _fileName):
         """
@@ -7483,7 +7500,7 @@ class EditorWindow(QMainWindow):
         """
 
         if caption is None:
-            caption = QString()
+            caption = ""
 
         self.addDockWidget(where, dock)
 

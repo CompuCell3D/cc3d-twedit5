@@ -98,9 +98,9 @@ from codecs import BOM_UTF8, BOM_UTF16, BOM_UTF32,BOM_BE, BOM_LE,BOM_UTF16_BE,BO
 
 
 
-from PyQt5.QtCore import QRegExp, QDir, QProcess, Qt, QByteArray, qVersion, PYQT_VERSION_STR, QCoreApplication, QCryptographicHash
+from PyQt6.QtCore import QDir, QProcess, Qt, QByteArray, qVersion, PYQT_VERSION_STR, QCoreApplication, QCryptographicHash
 
-from PyQt5.Qsci import QSCINTILLA_VERSION_STR, QsciScintilla
+from PyQt6.Qsci import QSCINTILLA_VERSION_STR, QsciScintilla
 
 
 
@@ -925,12 +925,6 @@ def toUnicode(s):
     @return converted string (unicode or QString)
 
     """
-
-    if isinstance(s, QString):
-
-        return s
-
-    
 
     if type(s) is type(""):
 
@@ -1811,7 +1805,7 @@ def parseOptionString(s):
 
     """
 
-    rx = QRegExp(r"""\s([\w=/-]*"[^"]+"|[\w=/-]*'[^']+'|[^\s]+)""")
+    rx = re.compile(r"""\s([\w=/-]*"[^"]+"|[\w=/-]*'[^']+'|[^\s]+)""")
 
     s = re.sub(r"%[A-Z%]", _percentReplacementFunc, str(s))
 
@@ -1833,7 +1827,7 @@ def parseEnvironmentString(s):
 
     """
 
-    rx = QRegExp(r"""\s(\w+\+?=[^\s]+|\w+="[^"]+"|\w+='[^']+')""")
+    rx = re.compile(r"""\s(\w+="[^"]+"|\w+='[^']+'|\w+\+?=[^\s]+)""")
 
     return parseString(s, rx)
 
@@ -1857,31 +1851,19 @@ def parseString(s, rx):
 
     olist = []
 
-    qs = QString(s)
+    qs = str(s)
 
-    if not qs.startsWith(' '):
+    if not qs.startswith(' '):
+        qs = ' ' + qs
 
-        # prepare the  string to fit our pattern
-
-        qs = qs.prepend(' ')
-
-        
-
-    pos = rx.indexIn(qs)
-
-    while pos != -1:
-
-        cs = str(rx.cap(1))
+    for match in rx.finditer(qs):
+        cs = match.group(1)
 
         if cs.startswith('"') or cs.startswith("'"):
 
             cs = cs[1:-1]
 
         olist.append(cs)
-
-        pos += rx.matchedLength()
-
-        pos = rx.indexIn(qs, pos)
 
         
 
@@ -2487,17 +2469,11 @@ def getEnvironmentEntry(key, default = None):
 
     """
 
-    filter = QRegExp("^%s[ \t]*=" % key)
+    flags = re.IGNORECASE if isWindowsPlatform() else 0
+    filter = re.compile("^%s[ \t]*=" % re.escape(key), flags)
+    entries = [entry for entry in QProcess.systemEnvironment() if filter.search(str(entry))]
 
-    if isWindowsPlatform():
-
-        filter.setCaseSensitivity(Qt.CaseInsensitive)
-
-    
-
-    entries = QProcess.systemEnvironment().filter(filter)
-
-    if entries.count() == 0:
+    if not entries:
 
         return default
 
@@ -2525,17 +2501,9 @@ def hasEnvironmentEntry(key):
 
     """
 
-    filter = QRegExp("^%s[ \t]*=" % key)
-
-    if isWindowsPlatform():
-
-        filter.setCaseSensitivity(Qt.CaseInsensitive)
-
-    
-
-    entries = QProcess.systemEnvironment().filter(filter)
-
-    return entries.count() > 0
+    flags = re.IGNORECASE if isWindowsPlatform() else 0
+    filter = re.compile("^%s[ \t]*=" % re.escape(key), flags)
+    return any(filter.search(str(entry)) for entry in QProcess.systemEnvironment())
 
 
 
@@ -2595,7 +2563,7 @@ def prepareQtMacBundle(toolname, version, args):
 
     else:
 
-        return ("", QStringList())
+        return ("", [])
 
     
 
@@ -2611,7 +2579,7 @@ def prepareQtMacBundle(toolname, version, args):
 
 
 
-    newArgs = QStringList()
+    newArgs = []
 
     newArgs.append("-a")
 
@@ -2829,7 +2797,7 @@ def checkBlacklistedVersions():
 
     # check version of PyQt
 
-    from PyQt4.QtCore import PYQT_VERSION_STR
+    from PyQt6.QtCore import PYQT_VERSION_STR
 
     pyqtVersion = PYQT_VERSION_STR
 
@@ -2839,11 +2807,11 @@ def checkBlacklistedVersions():
 
         # check for blacklisted versions
 
-        for vers in BlackLists["PyQt4"]:
+        for vers in BlackLists.get("PyQt6", []):
 
             if vers == pyqtVersion:
 
-                dbgMsg('Sorry, PyQt4 version %s is not compatible with eric4.' % vers)
+                dbgMsg('Sorry, PyQt6 version %s is not compatible with Twedit.' % vers)
 
                 dbgMsg('Please install another version.')
 
@@ -2853,7 +2821,7 @@ def checkBlacklistedVersions():
 
     # check version of QScintilla
 
-    from PyQt4.Qsci import QSCINTILLA_VERSION_STR
+    from PyQt6.Qsci import QSCINTILLA_VERSION_STR
 
     scintillaVersion = QSCINTILLA_VERSION_STR
 

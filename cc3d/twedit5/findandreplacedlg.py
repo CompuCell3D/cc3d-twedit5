@@ -644,7 +644,7 @@ class FindAndReplaceDlg(QDialog, ui_findinfilesdlg.Ui_FindInFiles):
 
     def showEvent(self, event):
 
-        self.findLineEdit.setFocus(True)
+        self.findLineEdit.setFocus()
 
         self.initializeAllSearchLists(self.findAndReaplceHistory)
 
@@ -1059,11 +1059,11 @@ class FindDisplayWidget(QsciScintilla):
 
         clearAllAct.triggered.connect(self.clearAll)
 
-        menu.exec_(event.globalPos())
+        menu.exec(event.globalPosition().toPoint())
 
     def wheelEvent(self, event):
 
-        if qApp.keyboardModifiers() == Qt.ControlModifier:
+        if QApplication.instance().keyboardModifiers() == Qt.ControlModifier:
 
             # Forwarding wheel event to editor windowwheelEvent
 

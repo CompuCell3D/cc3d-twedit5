@@ -39,7 +39,6 @@ requirements:
     # - cc3d={{ version }}  # only when using conda mambabuild
     - cc3d-player5={{ version }}
     - chardet
-    - pyqtwebkit
     - qscintilla2
     - sphinx
     - lxml

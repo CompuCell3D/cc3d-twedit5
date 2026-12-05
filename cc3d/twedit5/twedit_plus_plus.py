@@ -1,12 +1,12 @@
 #!/usr/bin/env python
 
-from PyQt4.QtCore import *
+from PyQt6.QtCore import *
 
-from PyQt4.QtGui import *
+from PyQt6.QtGui import *
 
-from PyQt4.QtNetwork import *
+from PyQt6.QtNetwork import *
 
-from PyQt4.Qsci import *
+from PyQt6.Qsci import *
 
 from .CQt.CQApplication import CQApplication
 
@@ -122,7 +122,7 @@ class Twedit(object):
 
         #app.connect(app, SIGNAL("lastWindowClosed()"), app, SLOT("quit()"))
 
-        self.mainWindow = EditorWindow()
+        self.mainWindow = EditorWindow(_loadPlugins=False)
 
         self.mainWindow.setArgv(argv) # passing command line to the code
 
@@ -144,7 +144,7 @@ class Twedit(object):
 
         
 
-        app.exec_()
+        app.exec()
 
 
 
@@ -208,4 +208,4 @@ if __name__ == '__main__':
 
     
 
-    
+

@@ -1,5 +1,5 @@
 from cc3d.twedit5.twedit.utils.global_imports import *
-from PyQt5.QtPrintSupport import QPrinter
+from PyQt6.QtPrintSupport import QPrinter
 
 
 # this code is basedon Eric 4 code
@@ -11,7 +11,7 @@ class PrinterTwedit(QsciPrinter):
 
     """
 
-    def __init__(self, mode=QPrinter.ScreenResolution):
+    def __init__(self, mode=QPrinter.PrinterMode.ScreenResolution):
         """
 
         Constructor
@@ -24,9 +24,9 @@ class PrinterTwedit(QsciPrinter):
 
         QsciPrinter.__init__(self, mode)
 
-        self.time = QTime.currentTime().toString(Qt.LocalDate)
+        self.time = QTime.currentTime().toString()
 
-        self.date = QDate.currentDate().toString(Qt.LocalDate)
+        self.date = QDate.currentDate().toString()
 
     def formatPage(self, painter, drawing, area, pagenr):
         """
@@ -49,13 +49,14 @@ class PrinterTwedit(QsciPrinter):
 
         # formatting header
 
-        header = QApplication.translate('Printer', '%1 - Printed on %2, %3 ').arg(fn).arg(self.date).arg(self.time)
+        header = QApplication.translate('Printer', '%1 - Printed on %2, %3 ').replace(
+            '%1', str(fn)).replace('%2', self.date).replace('%3', self.time)
 
-        header.insert(0, "Twedit++5 : ")
+        header = "Twedit++5 : " + header
 
         # formatting footer
 
-        footer = QApplication.translate('Printer', 'Page %1').arg(pagenr)
+        footer = QApplication.translate('Printer', 'Page %1').replace('%1', str(pagenr))
 
         painter.save()
 

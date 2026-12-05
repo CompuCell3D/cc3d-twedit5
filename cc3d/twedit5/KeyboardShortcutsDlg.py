@@ -173,7 +173,7 @@ class KeyboardShortcutsDlg(QDialog, ui_KeyboardShortcuts.Ui_KeyboardShortcutsDlg
             action_text = action_item.text()
 
             key_shortcut_dlg = KeyShortcutDlg(self, str(action_text), str(shortcut_text))
-            ret = key_shortcut_dlg.exec_()
+            ret = key_shortcut_dlg.exec()
 
             if ret:
                 new_key_sequence = key_shortcut_dlg.getKeySequence()

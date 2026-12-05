@@ -4,8 +4,8 @@ import sys
 import traceback
 
 from jinja2 import Environment, StrictUndefined
-from PyQt5.QtCore import Qt
-from PyQt5.QtWidgets import (
+from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import (
     QApplication,
     QDialog,
     QDialogButtonBox,
@@ -139,4 +139,4 @@ def show_exception_messagebox(title, message, exception, parent=None):
         detailed_text=traceback_text,
         parent=parent,
     )
-    dialog.exec_()
+    dialog.exec()

@@ -107,7 +107,7 @@ class Twedit(object):
 
         # app.connect(app, SIGNAL("lastWindowClosed()"), app, SLOT("quit()"))
 
-        self.mainWindow = EditorWindow(False)
+        self.mainWindow = EditorWindow(False, _loadPlugins=False)
 
         self.mainWindow.setArgv(argv)  # passing command line to the code
 
@@ -126,7 +126,7 @@ class Twedit(object):
             self.mainWindow.setProcessId(win32process.GetCurrentProcessId())
             # showTweditWindowInForeground()
 
-        app.exec_()
+        app.exec()
 
 
 def except_hook(cls, exception, traceback):

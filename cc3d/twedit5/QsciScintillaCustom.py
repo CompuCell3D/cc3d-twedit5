@@ -42,7 +42,7 @@ class QsciScintillaCustom(QsciScintilla):
 
     def wheelEvent(self, event):
 
-        if qApp.keyboardModifiers() == Qt.ControlModifier:
+        if QApplication.instance().keyboardModifiers() == Qt.ControlModifier:
             # Forwarding wheel event to editor windowwheelEvent
 
             event.ignore()
@@ -83,7 +83,7 @@ class QsciScintillaCustom(QsciScintilla):
 
         else:
 
-            self.customContextMenu.exec_(_event.globalPos())
+            self.customContextMenu.exec(_event.globalPosition().toPoint())
 
     def keyPressEvent(self, event):
         """

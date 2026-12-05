@@ -18,7 +18,7 @@ class LanguageManager:
 
         # self.editorWindow.connect(self.languageMapper,SIGNAL("mapped(const QString&)"),  self.selectLexer)
 
-        self.languageMapper.mapped[str].connect(self.selectLexer)
+        self.languageMapper.mappedString.connect(self.selectLexer)
 
         self.actionChecked = None
 
@@ -156,7 +156,7 @@ class LanguageManager:
         for lexer_name in lexer_names:
 
             try:
-                exec("from PyQt5.Qsci import " + lexer_name + "\n")
+                exec("from PyQt6.Qsci import " + lexer_name + "\n")
 
                 self.lexerObjectDict[lexer_name] = eval(lexer_name + "()")
 

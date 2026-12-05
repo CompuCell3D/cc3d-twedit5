@@ -121,6 +121,9 @@ class PluginManager(QObject):
 
             self.pluginPath = os.path.join(self.tweditRootPath, "Plugin")
 
+        if not do_load_plugins:
+            return
+
         # self.__checkPluginsDownloadDirectory()
 
         plugin_modules = self.get_plugin_modules(self.pluginPath)
