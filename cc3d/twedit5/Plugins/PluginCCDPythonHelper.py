@@ -32,7 +32,20 @@ longDescription = """This plugin provides provides users with CC3D Python code s
 
 # End-Of-Header
 
-from PyQt5.QtWebKitWidgets import QWebView
+from PyQt6.QtWidgets import QTextBrowser
+
+try:
+    from PyQt6.QtWebEngineWidgets import QWebEngineView as QWebView
+except ImportError:
+    class QWebView(QTextBrowser):
+        """Small local-document fallback when Qt WebEngine is unavailable."""
+
+        def load(self, url):
+            if url.isLocalFile():
+                try:
+                    self.setHtml(Path(url.toLocalFile()).read_text(encoding="utf-8"))
+                except (OSError, UnicodeError) as error:
+                    self.setPlainText(str(error))
 
 from cc3d.doc.code_ref.user.build import build as code_ref_build_user
 from cc3d.doc.code_ref.developer.build import build as code_ref_build_dev
@@ -290,7 +303,7 @@ class CC3DPythonHelper(QObject, TweditPluginBase):
             fallback_lexer_cls=QsciLexerPython
         )
 
-        self.snippetMapper.mapped[str].connect(self.__insertSnippet)
+        self.snippetMapper.mappedString.connect(self.__insertSnippet)
 
         self.__initMenus()
 
@@ -305,7 +318,7 @@ class CC3DPythonHelper(QObject, TweditPluginBase):
         Public method to deactivate this plugin.
         """
 
-        self.snippetMapper.mapped[str].disconnect(self.__insertSnippet)
+        self.snippetMapper.mappedString.disconnect(self.__insertSnippet)
 
         if self.snippetPreviewController is not None:
             self.snippetPreviewController.hide()
@@ -533,7 +546,7 @@ class CC3DPythonHelper(QObject, TweditPluginBase):
 
             model_path = 'PATH_TO_SBML_FILE'
 
-            ret = dlg.exec_()
+            ret = dlg.exec()
 
             if ret:
 

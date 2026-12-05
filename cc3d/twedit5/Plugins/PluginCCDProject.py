@@ -59,16 +59,16 @@ from pathlib import Path
 from cc3d.twedit5.twedit.utils.utils import render_j2_template
 
 # Start-Of-Header
-
-name = "CC3D Project Plugin"
-author = "Maciej Swat"
-autoactivate = True
-deactivateable = False
-version = "0.9.0"
-className = "CC3DProject"
-packageName = "__core__"
-shortDescription = "Plugin to manage CC3D Projects"
-longDescription = """This plugin provides functionality that allows users to manage *.cc3d projects"""
+#
+# name = "CC3D Project Plugin"
+# author = "Maciej Swat"
+# autoactivate = True
+# deactivateable = False
+# version = "0.9.0"
+# className = "CC3DProject"
+# packageName = "__core__"
+# shortDescription = "Plugin to manage CC3D Projects"
+# longDescription = """This plugin provides functionality that allows users to manage *.cc3d projects"""
 # End-Of-Header
 
 error = ''

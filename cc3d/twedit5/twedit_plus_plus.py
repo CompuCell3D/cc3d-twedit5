@@ -122,7 +122,7 @@ class Twedit(object):
 
         #app.connect(app, SIGNAL("lastWindowClosed()"), app, SLOT("quit()"))
 
-        self.mainWindow = EditorWindow(_loadPlugins=False)
+        self.mainWindow = EditorWindow(_loadPlugins=True)
 
         self.mainWindow.setArgv(argv) # passing command line to the code
 

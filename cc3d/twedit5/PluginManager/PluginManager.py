@@ -4,6 +4,7 @@ Module implementing the Plugin Manager.
 
 """
 import traceback
+import re
 import cc3d.twedit5.twedit as twedit
 from cc3d.twedit5.PluginManager.PluginExceptions import *
 
@@ -213,9 +214,24 @@ class PluginManager(QObject):
 
         """
 
-        plugin_files = [f[:-3] for f in os.listdir(plugin_path) if self.is_valid_plugin_name(f)]
+        plugin_files = []
+        for file_name in os.listdir(plugin_path):
+            if not self.is_valid_plugin_name(file_name):
+                continue
 
-        return plugin_files[:]
+            file_path = os.path.join(plugin_path, file_name)
+            with open(file_path, 'r', encoding='utf-8') as plugin_file:
+                plugin_source = plugin_file.read()
+
+            header_match = re.search(
+                r'# Start-Of-Header(?P<header>.*?)# End-Of-Header',
+                plugin_source,
+                re.DOTALL,
+            )
+            if header_match and re.search(r'(?m)^[ \t]*name\s*=', header_match.group('header')):
+                plugin_files.append(file_name[:-3])
+
+        return plugin_files
 
     @staticmethod
     def is_valid_plugin_name(plugin_name):
@@ -273,6 +289,24 @@ class PluginManager(QObject):
             print('plugin name=', name)
 
             fname = f"{os.path.join(directory, name)}.py"
+
+            # A plugin whose Start-Of-Header metadata has been commented out
+            # is intentionally disabled.  Skip it before importing the module
+            # so disabled legacy plugins cannot fail discovery due to imports.
+            with open(fname, 'r', encoding='utf-8') as plugin_file:
+                plugin_source = plugin_file.read()
+
+            header_match = re.search(
+                r'# Start-Of-Header(?P<header>.*?)# End-Of-Header',
+                plugin_source,
+                re.DOTALL,
+            )
+            active_header = header_match and re.search(
+                r'(?m)^[ \t]*name\s*=', header_match.group('header')
+            )
+            if not active_header:
+                print('Skipping plugin without active header metadata:', name)
+                return
 
             module = self.load_plugin_source(plugin_name=name, plugin_fname=fname)
 

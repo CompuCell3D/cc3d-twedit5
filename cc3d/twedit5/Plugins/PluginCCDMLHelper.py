@@ -1,16 +1,16 @@
 # Start-Of-Header
-
-name = "CC3DML  Helper Plugin"
-author = "Maciej Swat"
-autoactivate = True
-deactivateable = True
-version = "0.9.0"
-className = "CC3DMLHelper"
-packageName = "__core__"
-shortDescription = "Plugin which assists with CC3D Python scripting"
-longDescription = """This plugin provides provides users with CC3D Python code snippets - 
-making Python scripting in CC3D more convenient."""
-
+#
+# name = "CC3DML  Helper Plugin"
+# author = "Maciej Swat"
+# autoactivate = True
+# deactivateable = True
+# version = "0.9.0"
+# className = "CC3DMLHelper"
+# packageName = "__core__"
+# shortDescription = "Plugin which assists with CC3D Python scripting"
+# longDescription = """This plugin provides provides users with CC3D Python code snippets -
+# making Python scripting in CC3D more convenient."""
+#
 # End-Of-Header
 
 """

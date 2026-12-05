@@ -134,7 +134,7 @@ class CC3DCPPHelper(QObject, TweditPluginBase):
 
         # self.__ui.connect(self.snippetMapper, SIGNAL("mapped(const QString&)"), self.__insertSnippet)
 
-        self.snippetMapper.mapped[str].connect(self.__insertSnippet)
+        self.snippetMapper.mappedString.connect(self.__insertSnippet)
 
         # # # self.snippetDictionary=self.snippetUtils.getCodeSnippetsDict()
 
@@ -154,7 +154,7 @@ class CC3DCPPHelper(QObject, TweditPluginBase):
 
         # self.__ui.disconnect(self.snippetMapper, SIGNAL("mapped(const QString&)"), self.__insertSnippet)
 
-        self.snippetMapper.mapped[str].disconnect(self.__insertSnippet)
+        self.snippetMapper.mappedString.disconnect(self.__insertSnippet)
 
         if self.snippetPreviewController is not None:
             self.snippetPreviewController.hide()
@@ -336,7 +336,7 @@ class CC3DCPPHelper(QObject, TweditPluginBase):
 
         features = {}
 
-        if not cmgd.exec_():
+        if not cmgd.exec():
             return
 
         capitalFirst = lambda s: s[:1].upper() + s[1:] if s else ''

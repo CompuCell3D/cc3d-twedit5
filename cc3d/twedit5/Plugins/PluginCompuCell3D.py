@@ -5,17 +5,17 @@ Module used to link Twedit++ with CompuCell3D.
 """
 
 # Start-Of-Header
-
-name = "CC3DApp Plugin"
-author = "Maciej Swat"
-autoactivate = True
-deactivateable = False
-version = "0.9.0"
-className = "CC3DApp"
-packageName = "__core__"
-shortDescription = "Plugin linking Twedit++5 with CompuCell3D"
-longDescription = """This plugin provides functionality to link Twedit with CompuCell3D"""
-
+#
+# name = "CC3DApp Plugin"
+# author = "Maciej Swat"
+# autoactivate = True
+# deactivateable = False
+# version = "0.9.0"
+# className = "CC3DApp"
+# packageName = "__core__"
+# shortDescription = "Plugin linking Twedit++5 with CompuCell3D"
+# longDescription = """This plugin provides functionality to link Twedit with CompuCell3D"""
+#
 # End-Of-Header
 
 from cc3d.twedit5.Plugins.TweditPluginBase import TweditPluginBase

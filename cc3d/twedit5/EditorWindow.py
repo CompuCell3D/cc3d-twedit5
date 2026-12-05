@@ -1,4 +1,4 @@
-"""
+r"""
 TO DO:
 * fix configuration dialog to display loaded plugins
 * fix searching in unicode paths - as of now those dirs are reported as non-existent
