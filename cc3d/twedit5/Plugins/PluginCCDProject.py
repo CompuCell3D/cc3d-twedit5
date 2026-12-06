@@ -25,7 +25,6 @@ import re
 import os
 import shutil
 import platform
-from html import escape
 from copy import deepcopy
 from distutils.file_util import write_file
 from distutils.dir_util import mkpath
@@ -39,6 +38,11 @@ from cc3d.twedit5.Plugins.CC3DProject.SteppableTemplates import SteppableTemplat
 from cc3d.twedit5.Plugins.CC3DProject.ParValDlg import ParValDlg
 from cc3d.twedit5.Plugins.CC3DProject.SerializerEdit import SerializerEdit
 from cc3d.twedit5.Plugins.CC3DProject.NewFileWizard import NewFileWizard
+from cc3d.twedit5.Plugins.CC3DProject.CppSteppableDialog import CppSteppableDialog
+from cc3d.twedit5.Plugins.CC3DProject.SteppableRemovalDialogs import (
+    RemoveSelectedItemsDialog,
+    RecursiveSteppableDeletionDialog,
+)
 from cc3d.twedit5.Plugins.CC3DProject.unzipper import Unzipper
 from cc3d.twedit5.Plugins import installed_player
 from cc3d.core.ParameterScanUtils import XMLHandler
@@ -393,7 +397,8 @@ class CC3DProjectTreeWidget(QTreeWidget):
         if self.currentItem() == projItem:
             self.addActionToContextMenu(menu, self.plugin.actions["Open XML/Python In Editor"])
 
-            self.addActionToContextMenu(menu, self.plugin.actions["Add Steppable..."])
+            self.addActionToContextMenu(menu, self.plugin.actions["Add Python Steppable..."])
+            self.addActionToContextMenu(menu, self.plugin.actions[CPP_STEPPABLE_ACTION])
 
             if installed_player:
                 self.addActionToContextMenu(menu, self.plugin.actions["Open in Player"])
@@ -459,7 +464,7 @@ class CC3DProjectTreeWidget(QTreeWidget):
 
         self.addActionToContextMenu(menu, self.plugin.actions["Add Resource..."])
 
-        self.addActionToContextMenu(menu, self.plugin.actions[CPP_STEPPABLE_ACTION])
+
 
         # if selection.size():
 
@@ -520,7 +525,7 @@ class CC3DProjectTreeWidget(QTreeWidget):
             cc3dResource = pdh.cc3dSimulationData.resources[itemFullPath]
 
             if cc3dResource.type == "Python":
-                self.addActionToContextMenu(_menu, self.plugin.actions["Add Steppable..."])
+                self.addActionToContextMenu(_menu, self.plugin.actions["Add Python Steppable..."])
 
 
 
@@ -1219,7 +1224,7 @@ class CC3DProject(QObject, TweditPluginBase):
 
                                                              shortcut="", statusTip="Remove selected resources from the project",
 
-                                                             triggered=self.__removeResources)
+                                                             triggered=self.__queue_remove_resources)
 
         self.actions["Open In Editor"] = QtWidgets.QAction(QIcon(':/icons/open-in-editor.png'), "Open In Editor", self,
 
@@ -1263,7 +1268,7 @@ class CC3DProject(QObject, TweditPluginBase):
 
         self.actions["Show Project Panel"].triggered.connect(self.showProjectPanel)
 
-        self.actions["Add Steppable..."] = QtWidgets.QAction(QIcon(':/icons/addSteppable.png'), "Add Steppable...",
+        self.actions["Add Python Steppable..."] = QtWidgets.QAction(QIcon(':/icons/addSteppable.png'), "Add Python Steppable...",
                                                              self,
                                                              shortcut="",
                                                              statusTip="Adds Steppable to Python File "
@@ -1271,7 +1276,7 @@ class CC3DProject(QObject, TweditPluginBase):
                                                              triggered=self.add_steppable)
 
         self.actions["Add Steppable CC3D Python..."] = QtWidgets.QAction(QIcon(':/icons/addSteppable.png'),
-                                                                         "Add Steppable...",
+                                                                         "Add Python Steppable...",
                                                                          self,
                                                                          shortcut="",
                                                                          statusTip="Adds Steppable to Python File ",
@@ -2389,7 +2394,22 @@ class CC3DProject(QObject, TweditPluginBase):
         :param file_path:
         :return:
         """
-        self.__ui.loadFile(file_path)
+        file_path = os.path.abspath(os.path.expanduser(str(file_path))).strip()
+        if not file_path or not os.path.isfile(file_path):
+            return None
+
+        try:
+            self.__ui.loadFile(file_path)
+        except Exception:
+            # EditorWindow.loadFile uses QApplication's global override cursor.
+            # During migration, an exception in the loading/finalization path
+            # could bypass its normal restore call and leave the whole app with
+            # a permanent busy cursor.  Always unwind that cursor here because
+            # this method is also used by modal project dialogs.
+            app = QApplication.instance()
+            while app is not None and app.overrideCursor() is not None:
+                app.restoreOverrideCursor()
+            raise
         editor = self.__ui.getCurrentEditor()
         return editor
 
@@ -2982,10 +3002,24 @@ class CC3DProject(QObject, TweditPluginBase):
 
         if _fileName != "":
 
+            _fileName = os.path.abspath(os.path.expanduser(str(_fileName))).strip()
+            if not os.path.isfile(_fileName):
+                return
+
             # we will check if current tab before and after opening new document
             # are the same (meaning an attempt to open same document twice)
 
-            self.__ui.loadFile(_fileName)
+            try:
+
+                self.__ui.loadFile(_fileName)
+            except Exception:
+                # See open_file_in_editor(): loadFile owns a global wait cursor
+                # and must not leave it active when opening a project resource
+                # fails after a modal warning dialog.
+                app = QApplication.instance()
+                while app is not None and app.overrideCursor() is not None:
+                    app.restoreOverrideCursor()
+                raise
 
             current_document_name = self.__ui.getCurrentDocumentName()
 
@@ -3028,6 +3062,9 @@ class CC3DProject(QObject, TweditPluginBase):
                     # next statement is ignored - at most it changes value projectLinkedTweditTabs[currentTabWidget]
 
                     ild.projectLinkedTweditTabs[current_editor] = _fileName
+
+    def __open_main_script_after_removal(self, file_path):
+        self.openFileInEditor(file_path)
 
     def __openInEditor(self):
 
@@ -3186,7 +3223,13 @@ class CC3DProject(QObject, TweditPluginBase):
 
             pass
 
+    def __queue_remove_resources(self, _checked=False):
+        """Start removal after a context menu has finished its modal loop."""
+        QTimer.singleShot(0, self.__removeResources)
+
     def __removeResources(self):
+
+        self.__clear_override_cursor()
 
         tw = self.treeWidget
         proj_item = tw.getProjectParent(tw.currentItem())
@@ -3212,8 +3255,39 @@ class CC3DProject(QObject, TweditPluginBase):
             return
 
         if delete_files and recursive_directories:
-            if not self.__confirm_recursive_steppable_deletion(recursive_directories):
-                return
+            dialog = RecursiveSteppableDeletionDialog(
+                recursive_directories,
+                parent=self.treeWidget,
+            )
+            main_script_path = ""
+
+            def delete_folders_and_show_warning():
+                nonlocal main_script_path
+                removed_steppables = self.__remove_selected_resources(delete_files=True)
+                if not removed_steppables:
+                    dialog.reject()
+                    return
+
+                main_script_path = str(
+                    getattr(pdh.cc3dSimulationData.pythonScriptResource, "path", "") or
+                    pdh.cc3dSimulationData.pythonScript or ""
+                ).strip()
+                details = [
+                    ('C++ library "%s"' % resource_name)
+                    if resource_type == "C++"
+                    else ('Python steppable file "%s"' % resource_name)
+                    for resource_type, resource_name in removed_steppables
+                ]
+                dialog.show_registration_warning(details, main_script_path)
+
+            dialog.deleteRequested.connect(delete_folders_and_show_warning)
+            dialog.exec()
+            if dialog.should_open_main_script() and main_script_path:
+                QTimer.singleShot(
+                    0,
+                    lambda path=main_script_path: self.__open_main_script_after_removal(path),
+                )
+            return
 
         removed_steppables = self.__remove_selected_resources(delete_files=delete_files)
         if removed_steppables:
@@ -3227,143 +3301,15 @@ class CC3DProject(QObject, TweditPluginBase):
             )
 
     def __confirm_remove_resources(self, resource_paths, recursive_directories=None):
-
-        recursive_directories = recursive_directories or []
-
-        dialog = QtWidgets.QDialog(self.treeWidget)
-        dialog.setWindowTitle("Remove Selected Items?")
-        dialog.setMinimumWidth(460)
-
-        layout = QtWidgets.QVBoxLayout(dialog)
-        layout.setContentsMargins(18, 18, 18, 14)
-        layout.setSpacing(12)
-
-        prompt_label = QtWidgets.QLabel(
-            "Remove selected items from the project?"
-        )
-        prompt_label.setWordWrap(True)
-        prompt_label.setStyleSheet("font-size: 13px; font-weight: bold;")
-        layout.addWidget(prompt_label)
-
-        detail_label = QtWidgets.QLabel("Files will remain on disk unless deletion is selected.")
-        detail_label.setWordWrap(True)
-        layout.addWidget(detail_label)
-
         resource_names = [os.path.basename(resource_path) for resource_path in resource_paths if resource_path]
-        resource_summary = QtWidgets.QLabel(self.__resource_selection_summary(resource_names))
-        resource_summary.setWordWrap(True)
-        resource_summary.setMinimumHeight(36)
-        resource_summary.setStyleSheet("""
-            QLabel {
-                background-color: #f5f5f5;
-                border: 1px solid #d0d0d0;
-                padding: 8px;
-            }
-        """)
-        layout.addWidget(resource_summary)
-
-        delete_checkbox = QtWidgets.QCheckBox("Delete resource from disk.")
-        layout.addWidget(delete_checkbox)
-
-        recursive_warning = None
-        if recursive_directories:
-            recursive_warning = QtWidgets.QLabel(
-                "Deleting from disk will recursively remove the steppable folder(s), "
-                "including nested source folders, DLLs, and compilation artifacts."
-            )
-            recursive_warning.setWordWrap(True)
-            recursive_warning.setStyleSheet("color: #b00020; font-weight: bold;")
-            recursive_warning.setVisible(False)
-            layout.addWidget(recursive_warning)
-
-        warning_label = QtWidgets.QLabel()
-        warning_label.setWordWrap(True)
-        warning_label.setMinimumHeight(38)
-        warning_label.setStyleSheet("color: #b00020; font-weight: bold;")
-        warning_label.setVisible(False)
-        layout.addWidget(warning_label)
-
-        if len(resource_names) == 1:
-            warning_text = "Warning: %s will be deleted from disk." % resource_names[0]
-        elif len(resource_names) > 1:
-            warning_text = "Warning: %s resources will be deleted from disk." % len(resource_names)
-        else:
-            warning_text = "Warning: selected resource files will be deleted from disk."
-
-        def update_warning(checked):
-            warning_label.setText(warning_text)
-            warning_label.setVisible(checked)
-            if recursive_warning is not None:
-                recursive_warning.setVisible(checked)
-
-        delete_checkbox.toggled.connect(update_warning)
-
-        buttons = QtWidgets.QDialogButtonBox(QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel)
-        buttons.accepted.connect(dialog.accept)
-        buttons.rejected.connect(dialog.reject)
-        layout.addWidget(buttons)
-
+        dialog = RemoveSelectedItemsDialog(
+            resource_names,
+            recursive_directories=recursive_directories,
+            parent=self.treeWidget,
+        )
         if dialog.exec() != QtWidgets.QDialog.DialogCode.Accepted:
             return None
-
-        return delete_checkbox.isChecked()
-
-    def __confirm_recursive_steppable_deletion(self, directories):
-
-        dialog = QtWidgets.QDialog(self.treeWidget)
-        dialog.setWindowTitle("Delete Entire Steppable Folder?")
-        dialog.setMinimumSize(560, 360)
-
-        layout = QtWidgets.QVBoxLayout(dialog)
-        layout.setContentsMargins(18, 18, 18, 14)
-        layout.setSpacing(12)
-
-        title = QtWidgets.QLabel("The following C++ steppable folder(s) will be deleted recursively:")
-        title.setStyleSheet("font-size: 14px; font-weight: bold;")
-        title.setWordWrap(True)
-        layout.addWidget(title)
-
-        folder_list = "".join("<li>%s</li>" % escape(directory) for directory in directories)
-        details = QtWidgets.QTextEdit(dialog)
-        details.setReadOnly(True)
-        details.setAcceptRichText(False)
-        details.setHtml(
-            "<p><b>Folders:</b></p>"
-            "<ul>%s</ul>"
-            "<p><b>Warning:</b> this includes nested source folders, DLLs, "
-            "and compilation artifacts such as <code>.cc3d-build</code>.</p>" % folder_list
-        )
-        details.setStyleSheet("""
-            QTextEdit {
-                background-color: #f7f7f7;
-                border: 1px solid #c8c8c8;
-                padding: 6px;
-            }
-        """)
-        layout.addWidget(details, 1)
-
-        buttons = QtWidgets.QDialogButtonBox(parent=dialog)
-        delete_button = buttons.addButton("Delete Folder(s)", QtWidgets.QDialogButtonBox.DestructiveRole)
-        cancel_button = buttons.addButton(QtWidgets.QDialogButtonBox.Cancel)
-        delete_button.clicked.connect(dialog.accept)
-        cancel_button.clicked.connect(dialog.reject)
-        layout.addWidget(buttons)
-
-        return dialog.exec() == QtWidgets.QDialog.DialogCode.Accepted
-
-    @staticmethod
-    def __resource_selection_summary(resource_names):
-
-        if len(resource_names) == 1:
-            return "Selected resource: %s" % resource_names[0]
-
-        if len(resource_names) > 1:
-            preview = ", ".join(resource_names[:3])
-            if len(resource_names) > 3:
-                preview += ", ..."
-            return "Selected resources: %s" % preview
-
-        return "Selected resources will be removed."
+        return dialog.selected_delete_from_disk()
 
     def __selected_resource_paths(self, proj_item, ild):
 
@@ -3420,6 +3366,23 @@ class CC3DProject(QObject, TweditPluginBase):
                         directories.append(directory)
 
         return directories
+
+    def __close_linked_editor_for_resource(self, ild, resource_path):
+        """Close project-linked editors before deleting their resource file."""
+        normalized_path = os.path.normcase(os.path.abspath(str(resource_path)))
+        for editor, linked_path in list(ild.projectLinkedTweditTabs.items()):
+            if os.path.normcase(os.path.abspath(str(linked_path))) != normalized_path:
+                continue
+
+            if editor.isModified() and not self.__ui.maybeSave(editor):
+                return False
+
+            panel, index = self.__ui.getTabWidgetAndWidgetIndex(editor)
+            if panel is not None and index >= 0:
+                self.__ui.closeTab(index=index, _askToSave=False, _panel=panel)
+            ild.projectLinkedTweditTabs.pop(editor, None)
+
+        return True
 
     def __remove_selected_resources(self, delete_files=False):
 
@@ -3491,6 +3454,8 @@ class CC3DProject(QObject, TweditPluginBase):
                      os.path.normcase(os.path.abspath(resource_path))),
                     None
                 )
+                if not self.__close_linked_editor_for_resource(ild, resource_path):
+                    return []
                 if resource and resource.type in CPP_RESOURCE_TYPES[1:]:
                     self.__delete_resource_directory(
                         os.path.dirname(resource.path), pdh.cc3dSimulationData.basePath
@@ -3535,26 +3500,26 @@ class CC3DProject(QObject, TweditPluginBase):
             else:
                 details.append('Python steppable file "%s"' % resource_name)
 
-        message_box = QMessageBox(
-            QMessageBox.Warning,
-            "Steppable Registration Not Changed",
+        warning_text = (
             "The following steppable resource(s) were removed, but their registration "
             "in the main Python script was not changed:\n\n%s\n\n"
             "Registration file:\n%s\n\n"
-            "Please remove the corresponding registration manually." % (
-                "\n".join(details),
-                main_script_path or "<main Python script not found>",
-            ),
-            parent=self.treeWidget,
+            "Please remove the corresponding registration manually."
+            % ("\n".join(details), main_script_path or "<main Python script not found>")
         )
-        open_button = None
-        if main_script_path:
-            open_button = message_box.addButton("Open Main Python Script", QMessageBox.ActionRole)
-        message_box.addButton(QMessageBox.Ok)
-        message_box.exec()
+        QMessageBox.warning(
+            self.treeWidget,
+            "Steppable Registration Not Changed",
+            warning_text,
+            QMessageBox.StandardButton.Ok,
+        )
+        self.__clear_override_cursor()
 
-        if open_button is not None and message_box.clickedButton() == open_button:
-            self.openFileInEditor(main_script_path)
+    @staticmethod
+    def __clear_override_cursor():
+        app = QApplication.instance()
+        while app is not None and app.overrideCursor() is not None:
+            app.restoreOverrideCursor()
 
     def __delete_resource_file(self, resource_path, project_base_path):
 
@@ -3853,31 +3818,14 @@ class CC3DProject(QObject, TweditPluginBase):
         except LookupError:
             return
 
-        dialog = QtWidgets.QDialog(tw)
-        dialog.setWindowTitle("Add C++ Steppable")
-        dialog.setMinimumWidth(460)
-        layout = QtWidgets.QFormLayout(dialog)
-
-        steppable_name_edit = QtWidgets.QLineEdit(dialog)
-        folder_edit = QtWidgets.QLineEdit(CPP_STEPPABLE_DEFAULT_DIR, dialog)
-        folder_edit.setToolTip("Conventionally starts with Native_, but any folder name is allowed.")
-        template_combo = QtWidgets.QComboBox(dialog)
-        template_combo.addItems(list(CPP_STEPPABLE_TEMPLATE_OPTIONS.keys()))
-        layout.addRow("Steppable source name:", steppable_name_edit)
-        layout.addRow("Subfolder:", folder_edit)
-        layout.addRow("Template:", template_combo)
-
-        hint = QtWidgets.QLabel(
-            "Each subfolder may contain only one C++ steppable source file. "
-            "The Native_ prefix is recommended."
+        dialog = CppSteppableDialog(
+            tw,
+            template_options=CPP_STEPPABLE_TEMPLATE_OPTIONS.keys(),
+            default_folder=CPP_STEPPABLE_DEFAULT_DIR,
         )
-        hint.setWordWrap(True)
-        layout.addRow(hint)
-
-        buttons = QtWidgets.QDialogButtonBox(
-            QtWidgets.QDialogButtonBox.Ok | QtWidgets.QDialogButtonBox.Cancel,
-            parent=dialog
-        )
+        steppable_name_edit = dialog.steppableNameEdit
+        folder_edit = dialog.subfolderEdit
+        template_combo = dialog.templateCombo
 
         def accept_dialog():
             location = str(folder_edit.text()).strip()
@@ -3914,9 +3862,7 @@ class CC3DProject(QObject, TweditPluginBase):
 
             dialog.accept()
 
-        buttons.accepted.connect(accept_dialog)
-        buttons.rejected.connect(dialog.reject)
-        layout.addRow(buttons)
+        dialog.buttonBox.accepted.connect(accept_dialog)
 
         if dialog.exec() != QtWidgets.QDialog.DialogCode.Accepted:
             return
@@ -4220,9 +4166,24 @@ class CC3DProject(QObject, TweditPluginBase):
                 break
 
         if root_item is None:
-            root_item = QTreeWidgetItem(projItem)
+            root_item = QTreeWidgetItem()
             root_item.setText(0, CPP_STEPPABLE_RESOURCE_TYPE)
             root_item.setIcon(0, cpp_resource_icon())
+
+            # Keep live insertion consistent with the order produced when a
+            # project is reloaded: C++ steppables belong before the generic
+            # Python resource branch.
+            python_root_index = next(
+                (
+                    index for index in range(projItem.childCount())
+                    if str(projItem.child(index).text(0)) == "Python"
+                ),
+                -1,
+            )
+            if python_root_index >= 0:
+                projItem.insertChild(python_root_index, root_item)
+            else:
+                projItem.addChild(root_item)
 
         if folder_name is None:
             folder_name = os.path.basename(os.path.dirname(resource.path))
