@@ -54,7 +54,7 @@ class Socket(QTcpSocket):
 
         stream = QDataStream(self)
 
-        stream.setVersion(QDataStream.Qt_5_2)
+        stream.setVersion(QDataStream.Version.Qt_5_2)
 
         dbgMsg("BYTES AVAILABLE:", self.bytesAvailable())
 
@@ -122,7 +122,7 @@ class Socket(QTcpSocket):
                 self.editorWindow.showNormal()
                 self.editorWindow.activateWindow()
                 self.editorWindow.raise_()
-                self.editorWindow.setFocus(True)
+                self.editorWindow.setFocus()
 
         elif str(action) in ("NEWCONNECTION"):
 
@@ -219,9 +219,9 @@ class Socket(QTcpSocket):
 
         reply = QByteArray()
 
-        stream = QDataStream(reply, QIODevice.WriteOnly)
+        stream = QDataStream(reply, QIODevice.OpenModeFlag.WriteOnly)
 
-        stream.setVersion(QDataStream.Qt_5_2)
+        stream.setVersion(QDataStream.Version.Qt_5_2)
 
         stream.writeUInt16(0)
 
@@ -239,9 +239,9 @@ class Socket(QTcpSocket):
 
         reply = QByteArray()
 
-        stream = QDataStream(reply, QIODevice.WriteOnly)
+        stream = QDataStream(reply, QIODevice.OpenModeFlag.WriteOnly)
 
-        stream.setVersion(QDataStream.Qt_5_2)
+        stream.setVersion(QDataStream.Version.Qt_5_2)
 
         stream.writeUInt16(0)
 
@@ -261,9 +261,9 @@ class Socket(QTcpSocket):
 
         reply = QByteArray()
 
-        stream = QDataStream(reply, QIODevice.WriteOnly)
+        stream = QDataStream(reply, QIODevice.OpenModeFlag.WriteOnly)
 
-        stream.setVersion(QDataStream.Qt_5_2)
+        stream.setVersion(QDataStream.Version.Qt_5_2)
 
         stream.writeUInt16(0)
 
@@ -281,9 +281,9 @@ class Socket(QTcpSocket):
 
         reply = QByteArray()
 
-        stream = QDataStream(reply, QIODevice.WriteOnly)
+        stream = QDataStream(reply, QIODevice.OpenModeFlag.WriteOnly)
 
-        stream.setVersion(QDataStream.Qt_5_2)
+        stream.setVersion(QDataStream.Version.Qt_5_2)
 
         stream.writeUInt16(0)
 
@@ -303,9 +303,9 @@ class Socket(QTcpSocket):
 
         reply = QByteArray()
 
-        stream = QDataStream(reply, QIODevice.WriteOnly)
+        stream = QDataStream(reply, QIODevice.OpenModeFlag.WriteOnly)
 
-        stream.setVersion(QDataStream.Qt_5_2)
+        stream.setVersion(QDataStream.Version.Qt_5_2)
 
         stream.writeUInt16(0)
 
@@ -319,7 +319,7 @@ class Socket(QTcpSocket):
 
 
 class CC3DListener(QTcpServer):
-    newlyReadFileName = QtCore.pyqtSignal(("char*",))
+    newlyReadFileName = pyqtSignal(str)
 
     def __init__(self, parent=None):
 
@@ -396,7 +396,7 @@ class CC3DListener(QTcpServer):
                 "STARTSERVER Unable to start the server: %s." % str(self.errorString()),
             )
 
-            if ret == QMessageBox.Ok:
+            if ret == QMessageBox.StandardButton.Ok:
                 print("\n\n\n START SERVER: SERVER STARTED")
 
         return port
@@ -510,7 +510,7 @@ class CC3DListener(QTcpServer):
         self.close()
 
         self.getOpenPort()
-        if self.socket and self.socket.state() == QAbstractSocket.ConnectedState:
+        if self.socket and self.socket.state() == QAbstractSocket.SocketState.ConnectedState:
             print("SENDING EDITOR CLOSED SIGNAL")
 
             self.socket.sendEditorClosed()
