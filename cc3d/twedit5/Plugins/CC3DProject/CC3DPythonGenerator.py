@@ -333,6 +333,240 @@ class %s(SteppableBasePy):
 
 ''' % (steppableName, self.steppableFrequency)
 
+    def generate_interactive_plot_steppable(self, plot_specs):
+        if not plot_specs:
+            return
+
+        steppable_name = "InteractivePlotSteppable"
+        if steppable_name not in self.generatedSteppableNames:
+            self.generatedSteppableNames.append(steppable_name)
+
+        self.steppableCodeLines += '''
+
+class {steppable_name}(SteppableBasePy):
+    def __init__(self, frequency={steppable_frequency}):
+        SteppableBasePy.__init__(self, frequency)
+        self.plot_windows = {{}}
+
+    def start(self):
+'''.format(steppable_name=steppable_name, steppable_frequency=self.steppableFrequency)
+
+        for plot_idx, plot_spec in enumerate(plot_specs):
+            plot_key = "plot_{idx}".format(idx=plot_idx)
+            plot_type = plot_spec.get("plot_type", "Line")
+            self.steppableCodeLines += '''
+        self.plot_windows[{plot_key!r}] = self.add_new_plot_window(
+            title={title!r},
+            x_axis_title={x_axis_title!r},
+            y_axis_title={y_axis_title!r},
+            x_scale_type={x_scale!r},
+            y_scale_type={y_scale!r},
+            grid=True,
+            config_options={{'legend': {legend}}}
+        )
+'''.format(
+                plot_key=plot_key,
+                title=plot_spec.get("title", ""),
+                x_axis_title=plot_spec.get("x_axis_title", ""),
+                y_axis_title=plot_spec.get("y_axis_title", ""),
+                x_scale="linear",
+                y_scale=plot_spec.get("y_scale", "linear"),
+                legend=bool(plot_spec.get("legend", True))
+            )
+            self.steppableCodeLines += self._format_shared_y_range(plot_key=plot_key, plot_spec=plot_spec)
+
+            for series_idx, series_spec in enumerate(plot_spec.get("series", [])):
+                color = ["red", "green", "blue", "magenta", "cyan", "yellow"][series_idx % 6]
+                if plot_type == "Histogram":
+                    self.steppableCodeLines += '''
+        self.plot_windows[{plot_key!r}].add_histogram_plot({series_name!r}, color={color!r}, alpha=100)
+        plot_drawing_objects = getattr(self.plot_windows[{plot_key!r}], 'plotDrawingObjects', None)
+        if isinstance(plot_drawing_objects, dict) and {series_name!r} in plot_drawing_objects:
+            plot_drawing_objects[{series_name!r}]['curve'].setPen({color!r})
+'''.format(plot_key=plot_key, series_name=series_spec.get("name", ""), color=color)
+                else:
+                    line_plot_kwargs = self._format_line_plot_kwargs(plot_spec=plot_spec, series_spec=series_spec)
+                    plot_style = "Dots" if series_spec.get("style") == "Dots" else "Lines"
+                    self.steppableCodeLines += '''
+        self.plot_windows[{plot_key!r}].add_plot({series_name!r}, style={plot_style!r}, color={color!r}, size=3{line_plot_kwargs})
+'''.format(
+                        plot_key=plot_key,
+                        series_name=series_spec.get("name", ""),
+                        plot_style=plot_style,
+                        color=color,
+                        line_plot_kwargs=line_plot_kwargs
+                    )
+
+        custom_y_sources = self._custom_plot_y_sources(plot_specs)
+        self.steppableCodeLines += '''
+
+    def step(self, mcs):
+'''
+        if custom_y_sources:
+            if len(custom_y_sources) == 1:
+                self.steppableCodeLines += '''
+        # The plot variable {y_source} must be defined before use.
+'''.format(y_source=custom_y_sources[0])
+            else:
+                self.steppableCodeLines += '''
+        # The plot variables {y_sources} must be defined before use.
+'''.format(y_sources=", ".join(custom_y_sources))
+
+        for plot_idx, plot_spec in enumerate(plot_specs):
+            plot_key = "plot_{idx}".format(idx=plot_idx)
+            plot_type = plot_spec.get("plot_type", "Line")
+            for series_idx, series_spec in enumerate(plot_spec.get("series", [])):
+                y_source = series_spec.get("y", "")
+                x_source = series_spec.get("x", "mcs")
+                x_expression = "mcs"
+                series_var = "y_value_{plot_idx}_{series_idx}".format(plot_idx=plot_idx, series_idx=series_idx)
+                source_type = series_spec.get("source_type", "custom")
+                if plot_type == "Histogram":
+                    values_var = "hist_values_{plot_idx}_{series_idx}".format(plot_idx=plot_idx, series_idx=series_idx)
+                    if source_type == "cell_type":
+                        type_attr = "t_{cell_type}".format(cell_type=y_source)
+                        self.steppableCodeLines += '''
+        {values_var} = [cell.volume for cell in self.cell_list_by_type(getattr(self, {type_attr!r}))]
+'''.format(values_var=values_var, type_attr=type_attr)
+                    else:
+                        self.steppableCodeLines += '''
+        {values_var} = {y_source}
+'''.format(values_var=values_var, y_source=y_source)
+                    self.steppableCodeLines += '''
+        if {values_var}:
+            self.plot_windows[{plot_key!r}].add_histogram(
+                plot_name={series_name!r},
+                value_array={values_var},
+                number_of_bins=10
+            )
+'''.format(plot_key=plot_key, series_name=series_spec.get("name", ""), values_var=values_var)
+                    continue
+
+                if source_type == "cell_type":
+                    type_attr = "t_{cell_type}".format(cell_type=y_source)
+                    self.steppableCodeLines += '''
+        {series_var} = len(self.cell_list_by_type(getattr(self, {type_attr!r})))
+'''.format(series_var=series_var, type_attr=type_attr)
+                else:
+                    self.steppableCodeLines += '''
+        {series_var} = {y_source}
+'''.format(series_var=series_var, y_source=y_source)
+
+                if plot_spec.get("y_scale") == "log":
+                    self.steppableCodeLines += '''
+        if {series_var} > 0:
+            self.plot_windows[{plot_key!r}].add_data_point({series_name!r}, {x_expression}, {series_var})
+'''.format(
+                        plot_key=plot_key,
+                        series_name=series_spec.get("name", ""),
+                        x_expression=x_expression,
+                        series_var=series_var
+                    )
+                else:
+                    self.steppableCodeLines += '''
+        self.plot_windows[{plot_key!r}].add_data_point({series_name!r}, {x_expression}, {series_var})
+'''.format(
+                        plot_key=plot_key,
+                        series_name=series_spec.get("name", ""),
+                        x_expression=x_expression,
+                        series_var=series_var
+                    )
+
+    @staticmethod
+    def _format_line_plot_kwargs(plot_spec, series_spec):
+        kwargs = []
+        use_second_y_axis = bool(plot_spec.get("second_y_axis")) and plot_spec.get("y_scale") != "log"
+        separate_y_axis = bool(
+            use_second_y_axis
+            and (
+                series_spec.get("separate_y_axis")
+                or CC3DPythonGenerator._series_has_y_range(series_spec)
+                or (
+                    series_spec.get("axis") == "Right"
+                    or CC3DPythonGenerator._series_has_different_y_range(
+                        plot_spec=plot_spec, series_spec=series_spec
+                    )
+                )
+            )
+        )
+        if separate_y_axis:
+            kwargs.append("separate_y_axis=True")
+
+        if separate_y_axis:
+            y_min = series_spec.get("y_min", "")
+            if y_min != "":
+                try:
+                    kwargs.append("y_min={}".format(float(y_min)))
+                except ValueError:
+                    pass
+
+            y_max = series_spec.get("y_max", "")
+            if y_max != "":
+                try:
+                    kwargs.append("y_max={}".format(float(y_max)))
+                except ValueError:
+                    pass
+
+        if not kwargs:
+            return ""
+        return ", " + ", ".join(kwargs)
+
+    @staticmethod
+    def _format_shared_y_range(plot_key, plot_spec):
+        if plot_spec.get("autoscale_y_axis", True) or plot_spec.get("second_y_axis", False):
+            return ""
+
+        for series_spec in plot_spec.get("series", []):
+            y_min, y_max = CC3DPythonGenerator._series_y_range(series_spec)
+            if y_min is None or y_max is None:
+                continue
+            if y_min >= y_max:
+                continue
+            return '''
+        self.plot_windows[{plot_key!r}].pW.setYRange({y_min}, {y_max})
+'''.format(plot_key=plot_key, y_min=y_min, y_max=y_max)
+
+        return ""
+
+    @staticmethod
+    def _series_has_different_y_range(plot_spec, series_spec):
+        series = plot_spec.get("series", [])
+        if not series or series_spec is series[0]:
+            return False
+
+        return CC3DPythonGenerator._series_y_range(series_spec) != CC3DPythonGenerator._series_y_range(series[0])
+
+    @staticmethod
+    def _series_has_y_range(series_spec):
+        y_min, y_max = CC3DPythonGenerator._series_y_range(series_spec)
+        return y_min is not None or y_max is not None
+
+    @staticmethod
+    def _series_y_range(series_spec):
+        y_range = []
+        for key in ("y_min", "y_max"):
+            value = series_spec.get(key, "")
+            if value == "":
+                y_range.append(None)
+                continue
+            try:
+                y_range.append(float(value))
+            except ValueError:
+                y_range.append(None)
+        return tuple(y_range)
+
+    @staticmethod
+    def _custom_plot_y_sources(plot_specs):
+        custom_y_sources = []
+        for plot_spec in plot_specs:
+            for series_spec in plot_spec.get("series", []):
+                if series_spec.get("source_type") != "custom":
+                    continue
+                y_source = series_spec.get("y", "")
+                if y_source and y_source not in custom_y_sources:
+                    custom_y_sources.append(y_source)
+        return custom_y_sources
+
     def generate_constraint_initializer(self):
 
         if "ConstraintInitializerSteppable" not in self.generatedSteppableNames:
