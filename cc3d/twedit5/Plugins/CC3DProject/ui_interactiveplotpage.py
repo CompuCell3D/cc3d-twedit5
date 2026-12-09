@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 
-from PyQt5 import QtCore, QtWidgets
+from PyQt6 import QtCore, QtWidgets
 
 
 class Ui_interactivePlotPage(object):
@@ -12,14 +12,14 @@ class Ui_interactivePlotPage(object):
 
         self.descriptionTextBrowser = QtWidgets.QTextBrowser(interactivePlotPage)
         self.descriptionTextBrowser.setMaximumHeight(156)
-        self.descriptionTextBrowser.setFrameShape(QtWidgets.QFrame.StyledPanel)
+        self.descriptionTextBrowser.setFrameShape(QtWidgets.QFrame.Shape.StyledPanel)
         self.descriptionTextBrowser.setReadOnly(True)
         self.descriptionTextBrowser.setOpenExternalLinks(True)
         self.descriptionTextBrowser.setObjectName("descriptionTextBrowser")
         self.mainLayout.addWidget(self.descriptionTextBrowser)
 
         self.splitter = QtWidgets.QSplitter(interactivePlotPage)
-        self.splitter.setOrientation(QtCore.Qt.Horizontal)
+        self.splitter.setOrientation(QtCore.Qt.Orientation.Horizontal)
         self.splitter.setObjectName("splitter")
 
         self.plotListPanel = QtWidgets.QWidget(self.splitter)
@@ -178,18 +178,18 @@ class Ui_interactivePlotPage(object):
         seriesTableWidth = (
             self.seriesTable.horizontalHeader().defaultSectionSize() * self.seriesTable.columnCount()
             + self.seriesTable.verticalHeader().sizeHint().width()
-            + self.seriesTable.style().pixelMetric(QtWidgets.QStyle.PM_ScrollBarExtent)
+            + self.seriesTable.style().pixelMetric(QtWidgets.QStyle.PixelMetric.PM_ScrollBarExtent)
             + self.seriesTable.frameWidth() * 2
             + 4
         )
         self.seriesTable.setMinimumWidth(seriesTableWidth)
-        self.seriesTable.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectRows)
-        self.seriesTable.setSelectionMode(QtWidgets.QAbstractItemView.SingleSelection)
+        self.seriesTable.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
+        self.seriesTable.setSelectionMode(QtWidgets.QAbstractItemView.SelectionMode.SingleSelection)
         self.seriesTableLayout = QtWidgets.QHBoxLayout()
         self.seriesTableLayout.setObjectName("seriesTableLayout")
         self.seriesTableLayout.addWidget(self.seriesTable)
         self.seriesTableSpacer = QtWidgets.QSpacerItem(
-            0, 20, QtWidgets.QSizePolicy.Expanding, QtWidgets.QSizePolicy.Minimum
+            0, 20, QtWidgets.QSizePolicy.Policy.Expanding, QtWidgets.QSizePolicy.Policy.Minimum
         )
         self.seriesTableLayout.addItem(self.seriesTableSpacer)
         self.seriesLayout.addLayout(self.seriesTableLayout)

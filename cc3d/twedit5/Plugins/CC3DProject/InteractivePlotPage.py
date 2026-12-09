@@ -1,8 +1,8 @@
 import math
 
-from PyQt5.QtCore import Qt, pyqtSlot
-from PyQt5.QtGui import QColor, QDoubleValidator, QFont
-from PyQt5.QtWidgets import QInputDialog, QLabel, QTableWidgetItem, QWizardPage
+from PyQt6.QtCore import Qt, pyqtSlot
+from PyQt6.QtGui import QColor, QDoubleValidator, QFont
+from PyQt6.QtWidgets import QInputDialog, QLabel, QTableWidgetItem, QWizardPage
 
 from cc3d.twedit5.Plugins.CC3DProject.ui_interactiveplotpage import Ui_interactivePlotPage
 
@@ -62,7 +62,7 @@ class InteractivePlotPage(QWizardPage):
     def _setup_preview(self):
         if pg is None:
             self.preview_widget = QLabel("PyQtGraph is not available in this environment.")
-            self.preview_widget.setAlignment(Qt.AlignCenter)
+            self.preview_widget.setAlignment(Qt.AlignmentFlag.AlignCenter)
         else:
             self.preview_widget = pg.PlotWidget()
             self.preview_widget.showGrid(x=True, y=True)
@@ -256,9 +256,9 @@ class InteractivePlotPage(QWizardPage):
         ]
         for column, value in enumerate(values):
             item = QTableWidgetItem(value)
-            item.setFlags(item.flags() & ~Qt.ItemIsEditable)
+            item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
             if column == 0:
-                item.setData(Qt.UserRole, entry.get("style", LINE_SERIES_STYLE))
+                item.setData(Qt.ItemDataRole.UserRole, entry.get("style", LINE_SERIES_STYLE))
             self.ui.seriesTable.setItem(row, column, item)
 
     def _series_from_table(self):
@@ -272,7 +272,7 @@ class InteractivePlotPage(QWizardPage):
             axis = self.ui.seriesTable.item(row, 3).text() if use_second_y_axis else LEFT_Y_AXIS
             y_min = self.ui.seriesTable.item(row, 4).text()
             y_max = self.ui.seriesTable.item(row, 5).text()
-            style = name_item.data(Qt.UserRole) or LINE_SERIES_STYLE
+            style = name_item.data(Qt.ItemDataRole.UserRole) or LINE_SERIES_STYLE
             source_type = "cell_type" if y_value in self.cell_types else "custom"
             series.append({
                 "name": name,
@@ -358,7 +358,7 @@ class InteractivePlotPage(QWizardPage):
         if y_log_scale:
             self.ui.seriesStyleCB.setCurrentText(DOTS_SERIES_STYLE)
             for row in range(self.ui.seriesTable.rowCount()):
-                self.ui.seriesTable.item(row, 0).setData(Qt.UserRole, DOTS_SERIES_STYLE)
+                self.ui.seriesTable.item(row, 0).setData(Qt.ItemDataRole.UserRole, DOTS_SERIES_STYLE)
             if plot is not None:
                 for entry in plot["series"]:
                     entry["style"] = DOTS_SERIES_STYLE
