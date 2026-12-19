@@ -5711,18 +5711,6 @@ class EditorWindow(QMainWindow):
 
         am.addAction(self.configurationAct)
 
-        self.keyboardShortcutsAct = QtWidgets.QAction("Keyboard Shortcuts...", self, shortcut="",
-                                                      statusTip="Reassign keyboard shortcuts",
-                                                      triggered=self.keyboardShortcuts)
-
-        am.addAction(self.keyboardShortcutsAct)
-
-        self.reset_settings_act = QtWidgets.QAction("Reset Settings", self, shortcut="",
-                                                      statusTip="Resets Settings to their default values",
-                                                      triggered=self.reset_settings)
-
-        am.addAction(self.reset_settings_act)
-
         self.switchToTabOnTheLeftAct = QtWidgets.QAction("Switch To Tab On The Left", self, shortcut="Ctrl+1",
 
                                                          statusTip="Switch To Tab On The Left",
@@ -5933,11 +5921,6 @@ class EditorWindow(QMainWindow):
         self.configurationMenu = self.menuBar().addMenu("&Configuration")
 
         self.configurationMenu.addAction(am.actionDict["Configure..."])
-
-        self.configurationMenu.addAction(am.actionDict["Keyboard Shortcuts..."])
-        # ---------------------------
-        self.configurationMenu.addSeparator()
-        self.configurationMenu.addAction(am.actionDict["Reset Settings"])
 
         self.menuBar().addSeparator()
 

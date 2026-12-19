@@ -493,6 +493,43 @@
        </item>
       </layout>
      </widget>
+     <widget class="QWidget" name="keyboardShortcutsTab">
+      <attribute name="title">
+       <string>Keyboard Shortcuts</string>
+      </attribute>
+      <layout class="QVBoxLayout" name="keyboardShortcutsLayout">
+       <item>
+        <widget class="QLabel" name="keyboardShortcutsDescriptionLabel">
+         <property name="text">
+          <string>Customize the keyboard shortcuts used by Twedit++.</string>
+         </property>
+         <property name="wordWrap">
+          <bool>true</bool>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QPushButton" name="editKeyboardShortcutsButton">
+         <property name="text">
+          <string>Edit Keyboard Shortcuts...</string>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <spacer name="keyboardShortcutsSpacer">
+         <property name="orientation">
+          <enum>Qt::Vertical</enum>
+         </property>
+         <property name="sizeHint" stdset="0">
+          <size>
+           <width>20</width>
+           <height>40</height>
+          </size>
+         </property>
+        </spacer>
+       </item>
+      </layout>
+     </widget>
      <widget class="QWidget" name="tab">
       <attribute name="title">
        <string>Plugins</string>
@@ -585,6 +622,13 @@
    </item>
    <item>
     <layout class="QHBoxLayout" name="horizontalLayout_2">
+     <item>
+      <widget class="QPushButton" name="resetSettingsButton">
+       <property name="text">
+        <string>Reset Settings...</string>
+       </property>
+      </widget>
+     </item>
      <item>
       <spacer name="spacerItem8">
        <property name="orientation">

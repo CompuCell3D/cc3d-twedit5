@@ -37,6 +37,9 @@ class ConfigurationDlg(QDialog, ui_configurationdlg.Ui_ConfigurationDlg):
 
         self.setupUi(self)
 
+        self.editKeyboardShortcutsButton.clicked.connect(self.editKeyboardShortcuts)
+        self.resetSettingsButton.clicked.connect(self.resetSettings)
+
         # self.connect(self.pluginsLW,SIGNAL('currentItemChanged(QListWidgetItem *,QListWidgetItem *)'),self.updatePluginInfoOptions)
 
         self.pluginsLW.currentItemChanged.connect(self.updatePluginInfoOptions)
@@ -55,6 +58,27 @@ class ConfigurationDlg(QDialog, ui_configurationdlg.Ui_ConfigurationDlg):
         self.updateUi()
 
         self.themeCB.currentIndexChanged.connect(self.changeEditorWindowTheme)
+
+    def editKeyboardShortcuts(self):
+
+        self.editorWindow.keyboardShortcuts()
+
+    def resetSettings(self):
+
+        reply = QMessageBox.question(
+            self,
+            "Reset Settings",
+            "Reset Twedit++ settings to their defaults?\n\n"
+            "Keyboard shortcuts will not be changed.",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if reply != QMessageBox.StandardButton.Yes:
+            return
+
+        # Preserve the existing reset behavior: keyboard shortcuts are not changed.
+        self.editorWindow.reset_settings()
+        self.updateUi()
 
     def changeEditorWindowTheme(self):
 
