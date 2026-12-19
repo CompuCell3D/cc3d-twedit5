@@ -35,10 +35,21 @@ class KeyboardShortcutsDlg(QDialog, ui_KeyboardShortcuts.Ui_KeyboardShortcutsDlg
             self.setWindowFlags(Qt.Drawer)  # dialogs without context help - only close button exists
 
         self.setupUi(self)
+        self.resize(560, 500)
+
+        self.shortcutInstructionLabel = QLabel(
+            "Click a cell in the Shortcut column to record a shortcut. "
+            "You can also right-click any row."
+        )
+        self.shortcutInstructionLabel.setWordWrap(True)
+        self.shortcutInstructionLabel.setStyleSheet("color: palette(mid); padding-bottom: 4px;")
+        self.verticalLayout.insertWidget(0, self.shortcutInstructionLabel)
 
         # self.connect(self.shortcutTable,SIGNAL("cellClicked (int,int)"),self.shortcutCellClicked)
 
         self.shortcutTable.cellClicked.connect(self.shortcutCellClicked)
+        self.shortcutTable.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.shortcutTable.customContextMenuRequested.connect(self.showShortcutContextMenu)
 
         self.lastClickPosition = None
 
@@ -77,44 +88,19 @@ class KeyboardShortcutsDlg(QDialog, ui_KeyboardShortcuts.Ui_KeyboardShortcutsDlg
 
         actions_sorted.sort()
 
-        # empty QTableWidgetItem used to extract/prepare item format
-        item = QTableWidgetItem()
-
-        flags = item.flags()
-
-        flags &= ~flags
-
-        font = item.font()
-
-        font.setBold(True)
-
-        foreground_brush = item.foreground()
+        item_flags = Qt.ItemFlag.ItemIsEnabled | Qt.ItemFlag.ItemIsSelectable
         for action in actions_sorted:
             shortcut = am.actionToShortcutDict[action]
 
             self.shortcutTable.insertRow(row_idx)
 
             action_item = QTableWidgetItem(action)
-
-            flags = action_item.flags()
-
-            flags &= ~flags
-
-            action_item.setFlags(flags)
-
-            action_item.setFont(font)
-
-            action_item.setForeground(foreground_brush)
+            action_item.setFlags(item_flags)
 
             self.shortcutTable.setItem(row_idx, 0, action_item)
 
             shortcut_item = QTableWidgetItem(shortcut)
-
-            shortcut_item.setFlags(flags)
-
-            shortcut_item.setFont(font)
-
-            shortcut_item.setForeground(foreground_brush)
+            shortcut_item.setFlags(item_flags)
 
             self.shortcutTable.setItem(row_idx, 1, shortcut_item)
 
@@ -164,23 +150,38 @@ class KeyboardShortcutsDlg(QDialog, ui_KeyboardShortcuts.Ui_KeyboardShortcutsDlg
     def shortcutCellClicked(self, _row, _column):
 
         if _column == 1:
+            self.openShortcutGrabber(_row)
 
-            # display grab shortcut widget
+    def openShortcutGrabber(self, _row):
 
-            shortcut_item = self.shortcutTable.item(_row, 1)
-            action_item = self.shortcutTable.item(_row, 0)
-            shortcut_text = shortcut_item.text()
-            action_text = action_item.text()
+        shortcut_item = self.shortcutTable.item(_row, 1)
+        action_item = self.shortcutTable.item(_row, 0)
+        if shortcut_item is None or action_item is None:
+            return
 
-            key_shortcut_dlg = KeyShortcutDlg(self, str(action_text), str(shortcut_text))
-            ret = key_shortcut_dlg.exec()
+        shortcut_text = shortcut_item.text()
+        action_text = action_item.text()
 
-            if ret:
-                new_key_sequence = key_shortcut_dlg.getKeySequence()
+        key_shortcut_dlg = KeyShortcutDlg(self, str(action_text), str(shortcut_text))
+        ret = key_shortcut_dlg.exec()
 
-                dbgMsg("THIS IS NEW SHORTCUT:", str(new_key_sequence.toString()))
+        if ret:
+            new_key_sequence = key_shortcut_dlg.getKeySequence()
 
-                self.assignNewShortcut(new_key_sequence, action_item, shortcut_item)
+            dbgMsg("THIS IS NEW SHORTCUT:", str(new_key_sequence.toString()))
+
+            self.assignNewShortcut(new_key_sequence, action_item, shortcut_item)
+
+    def showShortcutContextMenu(self, _position):
+
+        row = self.shortcutTable.indexAt(_position).row()
+        if row < 0:
+            return
+
+        menu = QMenu(self.shortcutTable)
+        edit_action = menu.addAction("Set Shortcut...")
+        edit_action.triggered.connect(lambda _checked=False: self.openShortcutGrabber(row))
+        menu.exec(self.shortcutTable.viewport().mapToGlobal(_position))
 
     def reassignNewShortcuts(self):
 

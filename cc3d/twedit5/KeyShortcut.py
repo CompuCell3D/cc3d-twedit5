@@ -4,6 +4,17 @@ from cc3d.twedit5.Messaging import stdMsg, dbgMsg, errMsg, dbgMsg
 
 MAC = "qt_mac_set_native_menubar" in dir()
 
+# PyQt6 returns KeyboardModifier enum values from QKeyEvent.modifiers().
+# Shortcut key codes are combined as integers below, so use the enum values
+# explicitly when doing bitwise operations.
+SHIFT_MODIFIER = Qt.KeyboardModifier.ShiftModifier.value
+CTRL_MODIFIER = Qt.KeyboardModifier.ControlModifier.value
+ALT_MODIFIER = Qt.KeyboardModifier.AltModifier.value
+META_MODIFIER = Qt.KeyboardModifier.MetaModifier.value
+MODIFIER_MASK = SHIFT_MODIFIER | CTRL_MODIFIER | ALT_MODIFIER | META_MODIFIER
+FUNCTION_KEY_MIN = Qt.Key.Key_F1.value
+FUNCTION_KEY_MAX = Qt.Key.Key_F35.value
+
 
 class KeyShortcutDlg(QDialog, ui_KeyShortcut.Ui_KeyShortcutDlg):
 
@@ -19,6 +30,7 @@ class KeyShortcutDlg(QDialog, ui_KeyShortcut.Ui_KeyShortcutDlg):
             self.setWindowFlags(Qt.Drawer)  # dialogs without context help - only close button exists
 
         self.setupUi(self)
+        self.resize(260, 110)
 
         self.sequence = None
 
@@ -55,22 +67,22 @@ class KeyShortcutDlg(QDialog, ui_KeyShortcut.Ui_KeyShortcutDlg):
         s = ''
 
         dbgMsg("key=", self.key)
-        dbgMsg("shiftPeessed=%x" % (Qt.SHIFT & self.key))
-        dbgMsg("Qt.SHIFT = %x" % (Qt.SHIFT & ~Qt.SHIFT))
-        dbgMsg("Qt.SHIFT = %x" % ~(Qt.SHIFT + 1))
+        dbgMsg("shiftPeessed=%x" % (SHIFT_MODIFIER & self.key))
+        dbgMsg("Qt.SHIFT = %x" % (SHIFT_MODIFIER & ~SHIFT_MODIFIER))
+        dbgMsg("Qt.SHIFT = %x" % ~(SHIFT_MODIFIER + 1))
 
         if self.modifiers:
             dbgMsg("GOT MODIFIERS")
-            if self.modifiers & (Qt.CTRL):
+            if self.modifiers & CTRL_MODIFIER:
                 s += "Ctrl+"
 
-            if self.modifiers & (Qt.SHIFT):
+            if self.modifiers & SHIFT_MODIFIER:
                 s += "Shift+"
 
-            if self.modifiers & (Qt.ALT):
+            if self.modifiers & ALT_MODIFIER:
                 s += "Alt+"
 
-            if self.modifiers & (Qt.META):
+            if self.modifiers & META_MODIFIER:
                 s += "Meta+"
 
             # pressing non modifier key ends recording    
@@ -105,7 +117,7 @@ class KeyShortcutDlg(QDialog, ui_KeyShortcut.Ui_KeyShortcutDlg):
 
         e.accept()
 
-        newModifiers = e.modifiers() & (Qt.SHIFT | Qt.CTRL | Qt.ALT | Qt.META)
+        newModifiers = e.modifiers().value & MODIFIER_MASK
 
         dbgMsg("newModifiers=", newModifiers)
 
@@ -123,12 +135,12 @@ class KeyShortcutDlg(QDialog, ui_KeyShortcut.Ui_KeyShortcutDlg):
         # e.g. SHIFT with a letter is not a valid shortcut but if there
         # is additional modifier pressed than is it valid e.g. Ctrl+Shift+F
 
-        if newModifiers & (Qt.CTRL | Qt.ALT | Qt.META):
+        if newModifiers & (CTRL_MODIFIER | ALT_MODIFIER | META_MODIFIER):
             self.nonShiftModifierPreseed = True
 
         self.key = e.key()
 
-        self.modifiers = int(newModifiers)
+        self.modifiers = newModifiers
 
         if self.key == Qt.Key_AltGr:  # or else we get unicode salad
 
@@ -152,7 +164,7 @@ class KeyShortcutDlg(QDialog, ui_KeyShortcut.Ui_KeyShortcutDlg):
 
         else:
 
-            if self.modifiers & (Qt.SHIFT | Qt.CTRL | Qt.ALT | Qt.META):  # check if any of the modifiers is chc
+            if self.modifiers & MODIFIER_MASK:  # check if any modifier is present
 
                 if self.isShiftAsModifierAllowed(self.key):
 
@@ -160,7 +172,7 @@ class KeyShortcutDlg(QDialog, ui_KeyShortcut.Ui_KeyShortcutDlg):
 
                 else:  # filter out shift
 
-                    self.key |= (self.modifiers & ~Qt.SHIFT)
+                    self.key |= (self.modifiers & ~SHIFT_MODIFIER)
 
                 self.sequence = QKeySequence(self.key)
 
@@ -171,6 +183,13 @@ class KeyShortcutDlg(QDialog, ui_KeyShortcut.Ui_KeyShortcutDlg):
                 self.updateShortcutDisplay()
 
                 dbgMsg("GOT THIS KEY", self.key)
+
+            elif FUNCTION_KEY_MIN <= self.key <= FUNCTION_KEY_MAX:
+
+                # Function keys are valid shortcuts without a modifier.
+                self.sequence = QKeySequence(self.key)
+                self.updateShortcutDisplay()
+                self.doneRecording()
 
             else:  # pressing non-modifier key but none of modifier keys are pressed - not a valid shortcut
 
@@ -183,7 +202,7 @@ class KeyShortcutDlg(QDialog, ui_KeyShortcut.Ui_KeyShortcutDlg):
         if self.nonShiftModifierPreseed:
             return True
 
-        if key >= Qt.Key_F1 and key <= Qt.Key_F35:
+        if FUNCTION_KEY_MIN <= key <= FUNCTION_KEY_MAX:
             return True
 
         if key == Qt.Key_Return:
