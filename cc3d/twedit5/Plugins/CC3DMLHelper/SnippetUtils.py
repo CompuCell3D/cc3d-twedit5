@@ -1155,7 +1155,7 @@ class SnippetUtils(object):
 
         dlg.initialize(gpd=gpd)
 
-        ret = dlg.exec_()
+        ret = dlg.exec()
 
         if not ret:
             return
